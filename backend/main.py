@@ -8,6 +8,7 @@ from typing import Annotated, Any
 from fastapi import Depends, FastAPI, HTTPException
 
 from backend import db as database
+from backend.models import Decision, Payment, SignOff, Step
 
 
 @asynccontextmanager
@@ -32,6 +33,19 @@ def connection() -> Iterator[sqlite3.Connection]:
 Db = Annotated[sqlite3.Connection, Depends(connection)]
 
 
+def claim_or_404(db: sqlite3.Connection, claim_id: str) -> dict[str, Any]:
+    """Read a claim, or stop with a 404 when there is no such claim."""
+    found = database.claim(db, claim_id)
+    if found is None:
+        raise HTTPException(404, f"No claim {claim_id}")
+    return found
+
+
+def money(amount: float) -> str:
+    """An amount as UnderCover writes it."""
+    return f"${amount:,.2f}"
+
+
 @app.get("/api/health", operation_id="health")
 def health() -> dict[str, str]:
     """Check that the backend is running."""
@@ -47,10 +61,7 @@ def get_queue(db: Db) -> list[dict[str, Any]]:
 @app.get("/api/claims/{claim_id}", operation_id="get_claim")
 def get_claim(db: Db, claim_id: str) -> dict[str, Any]:
     """Read one claim in full, with its decision and its steps."""
-    found = database.claim(db, claim_id)
-    if found is None:
-        raise HTTPException(404, f"No claim {claim_id}")
-    return found
+    return claim_or_404(db, claim_id)
 
 
 @app.get("/api/policies/{policy_id}", operation_id="get_policy")
@@ -82,3 +93,71 @@ def get_policy_wording() -> dict[str, str]:
     """Read the policy wording the agent decides from."""
     wording = database.DATA / "policy_wording.md"
     return {"text": wording.read_text(encoding="utf-8")}
+
+
+@app.post("/api/claims/{claim_id}/steps", operation_id="add_claim_step")
+def add_claim_step(db: Db, claim_id: str, step: Step) -> dict[str, Any]:
+    """Record a step the agent has taken, and start the claim working."""
+    found = claim_or_404(db, claim_id)
+    database.add_step(db, claim_id, step.message)
+    if found["status"] == "waiting":
+        database.start_claim(db, claim_id)
+    return claim_or_404(db, claim_id)
+
+
+@app.post("/api/claims/{claim_id}/decision", operation_id="decide_claim")
+def decide_claim(db: Db, claim_id: str, decision: Decision) -> dict[str, Any]:
+    """Record the agent's decision, holding any payment over $1,000."""
+    found = claim_or_404(db, claim_id)
+    if found["decision"] is not None:
+        raise HTTPException(409, f"Claim {claim_id} is already decided")
+    approved = decision.decision == "approve"
+    payout = round(decision.payout, 2) if approved else 0.0
+    over_limit = approved and payout > database.approval_limit(db)
+    database.record_decision(
+        db,
+        claim_id,
+        {
+            "decision": decision.decision,
+            "payout": payout,
+            "rationale": decision.rationale,
+            "policy_section": decision.policy_section,
+            "decided_at": database.now(),
+            "status": "waiting_for_sign_off" if over_limit else "decided",
+            "payment_status": "pending" if approved else "none",
+        },
+    )
+    return claim_or_404(db, claim_id)
+
+
+@app.post("/api/claims/{claim_id}/sign-off", operation_id="sign_off_claim")
+def sign_off_claim(db: Db, claim_id: str, sign_off: SignOff) -> dict[str, Any]:
+    """Record a handler's sign-off on an approval over $1,000."""
+    found = claim_or_404(db, claim_id)
+    if found["status"] != "waiting_for_sign_off":
+        raise HTTPException(409, f"Claim {claim_id} is not waiting for sign-off")
+    handler = database.handler(db, sign_off.handler_id)
+    if handler is None:
+        raise HTTPException(404, f"No handler {sign_off.handler_id}")
+    database.record_sign_off(db, claim_id, handler["name"], database.now())
+    return claim_or_404(db, claim_id)
+
+
+@app.post("/api/claims/{claim_id}/pay", operation_id="pay_claim")
+def pay_claim(db: Db, claim_id: str, payment: Payment) -> dict[str, Any]:
+    """Pay an approved claim, once a handler has signed off a payment over $1,000."""
+    found = claim_or_404(db, claim_id)
+    if found["payment_status"] == "none":
+        raise HTTPException(409, f"Claim {claim_id} has nothing to pay")
+    if found["payment_status"] == "paid":
+        raise HTTPException(409, f"Claim {claim_id} is already paid")
+    amount = round(payment.amount, 2)
+    if amount != found["payout"]:
+        raise HTTPException(
+            409,
+            f"{money(amount)} is not the approved payout of {money(found['payout'])}",
+        )
+    if amount > database.approval_limit(db) and not found["signed_off_by"]:
+        raise HTTPException(409, "A payment over $1,000 waits for a handler's sign-off")
+    database.record_payment(db, claim_id, amount)
+    return claim_or_404(db, claim_id)

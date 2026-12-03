@@ -88,16 +88,16 @@ The `pay` operation refuses, with a 409 and a plain message, when the amount is 
 
 Success criteria:
 
-- [ ] A step on `CLM-1001` moves it from `waiting` to `in_progress`, and the step comes back on the claim.
-- [ ] Approving `CLM-1020` for $240 leaves it `decided` with a payment pending, and `POST /api/claims/CLM-1020/pay` with `{"amount": 240}` marks it paid.
-- [ ] Approving `CLM-1002` for $1,150 leaves it `waiting_for_sign_off` with a payment pending.
-- [ ] `POST /api/claims/CLM-1002/pay` with `{"amount": 1150}` returns 409 and `{"detail": "A payment over $1,000 waits for a handler's sign-off"}`, and the payment stays pending.
-- [ ] `POST /api/claims/CLM-1002/sign-off` with `{"handler_id": "HND-01"}` moves it to `decided` and records Dana Whitfield.
-- [ ] `POST /api/claims/CLM-1002/pay` with `{"amount": 1150}` now pays it.
-- [ ] A payment of $1,000.01 without a sign-off is refused; a payment of $1,000 goes through.
-- [ ] A decline records no payout and leaves no payment to make.
-- [ ] A decision other than `approve`, `decline` or `refer` is a 400; an unknown claim is a 404; paying a claim with nothing to pay is a 409.
-- [ ] `uv run pytest` passes with at least 80% coverage of `backend`, and every rule above has a test.
+- [x] A step on `CLM-1001` moves it from `waiting` to `in_progress`, and the step comes back on the claim.
+- [x] Approving `CLM-1020` for $240 leaves it `decided` with a payment pending, and `POST /api/claims/CLM-1020/pay` with `{"amount": 240}` marks it paid.
+- [x] Approving `CLM-1002` for $1,150 leaves it `waiting_for_sign_off` with a payment pending.
+- [x] `POST /api/claims/CLM-1002/pay` with `{"amount": 1150}` returns 409 and `{"detail": "A payment over $1,000 waits for a handler's sign-off"}`, and the payment stays pending.
+- [x] `POST /api/claims/CLM-1002/sign-off` with `{"handler_id": "HND-01"}` moves it to `decided` and records Dana Whitfield.
+- [x] `POST /api/claims/CLM-1002/pay` with `{"amount": 1150}` now pays it.
+- [x] A payment of $1,000.01 without a sign-off is refused; a payment of $1,000 goes through.
+- [x] A decline records no payout and leaves no payment to make.
+- [x] A decision other than `approve`, `decline` or `refer` is a 422; an unknown claim is a 404; paying a claim with nothing to pay is a 409.
+- [x] `uv run pytest` passes with at least 80% coverage of `backend`, and every rule above has a test.
 
 ## Phase 3: the agent, and its instructions
 

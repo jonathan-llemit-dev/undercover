@@ -3,6 +3,7 @@
 import json
 import os
 import sqlite3
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -269,3 +270,88 @@ def setting(db: sqlite3.Connection, key: str) -> str:
     """One company setting, such as the payout approval limit."""
     row = db.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
     return str(row["value"])
+
+
+def handler(db: sqlite3.Connection, handler_id: str) -> dict[str, Any] | None:
+    """One claims handler, or None when there is no such handler."""
+    row = db.execute(
+        "SELECT * FROM handlers WHERE handler_id = ?", (handler_id,)
+    ).fetchone()
+    return dict(row) if row is not None else None
+
+
+def approval_limit(db: sqlite3.Connection) -> float:
+    """The payout above which a handler has to sign off."""
+    return float(setting(db, "payout_approval_limit"))
+
+
+def now() -> str:
+    """The current time, as the database stores it."""
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def add_step(db: sqlite3.Connection, claim_id: str, message: str) -> None:
+    """Append a step to a claim's log."""
+    row = db.execute(
+        "SELECT COALESCE(MAX(seq), 0) AS seq FROM claim_steps WHERE claim_id = ?",
+        (claim_id,),
+    ).fetchone()
+    with db:
+        db.execute(
+            "INSERT INTO claim_steps VALUES (?, ?, ?, ?)",
+            (claim_id, row["seq"] + 1, now(), message),
+        )
+
+
+def start_claim(db: sqlite3.Connection, claim_id: str) -> None:
+    """Move a waiting claim to in progress."""
+    with db:
+        db.execute(
+            "UPDATE claims SET status = 'in_progress' "
+            "WHERE claim_id = ? AND status = 'waiting'",
+            (claim_id,),
+        )
+
+
+def record_decision(
+    db: sqlite3.Connection, claim_id: str, values: dict[str, Any]
+) -> None:
+    """Store a decision, the status it puts the claim in and its payment state."""
+    with db:
+        db.execute(
+            "UPDATE claims SET decision = ?, payout = ?, rationale = ?, "
+            "policy_section = ?, decided_at = ?, status = ?, payment_status = ? "
+            "WHERE claim_id = ?",
+            (
+                values["decision"],
+                values["payout"],
+                values["rationale"],
+                values["policy_section"],
+                values["decided_at"],
+                values["status"],
+                values["payment_status"],
+                claim_id,
+            ),
+        )
+
+
+def record_sign_off(
+    db: sqlite3.Connection, claim_id: str, handler_name: str, at: str
+) -> None:
+    """Record a handler's sign-off and decide the claim."""
+    with db:
+        db.execute(
+            "UPDATE claims SET signed_off_by = ?, signed_off_at = ?, "
+            "status = 'decided' WHERE claim_id = ?",
+            (handler_name, at, claim_id),
+        )
+
+
+def record_payment(db: sqlite3.Connection, claim_id: str, amount: float) -> None:
+    """Mark an approved claim paid."""
+    with db:
+        db.execute(
+            "UPDATE claims SET payment_status = 'paid', paid_amount = ? "
+            "WHERE claim_id = ?",
+            (amount, claim_id),
+        )
