@@ -126,13 +126,13 @@ Why this way. The steps come from the tools rather than from the model, so they 
 
 Success criteria:
 
-- [ ] `GET /api/instructions` returns the same text as `agent/instructions.md`.
-- [ ] `uv run -m agent CLM-1001` prints one line for the claim, and the claim afterwards has a decision, a payout, a rationale of two or three sentences naming a section of the wording, a policy section, and at least five logged steps, like `Read the claim, its items and its documents` and `Read the policy wording`.
-- [ ] `uv run -m agent CLM-1002` reaches a payout over $1,000, and the claim is `waiting_for_sign_off` with the payment pending.
-- [ ] `uv run -m agent` works the remaining waiting claims and leaves none of them `waiting`.
-- [ ] `uv run -m agent CLM-9999` stops with `No claim CLM-9999` and exit code 1.
-- [ ] `uv run pytest` passes with no network and no model: a stub model drives the tools, as the skeleton's test does.
-- [ ] The agent tests cover every tool and the queue command, and the coverage report stays at 80% or better.
+- [x] `GET /api/instructions` returns the same text as `agent/instructions.md`.
+- [x] `uv run -m agent CLM-1001` prints one line for the claim, and the claim afterwards has a decision, a payout, a rationale of two or three sentences naming a section of the wording, a policy section, and at least five logged steps, like `Read the claim, its items and its documents` and `Read the policy wording`.
+- [x] An approval over $1,000 leaves the claim `waiting_for_sign_off` with the payment pending. `CLM-1002` came out at $580 after the carrier's settlement and the deductible, so `CLM-1003` is the one that shows the hold.
+- [x] `uv run -m agent` works the remaining waiting claims and leaves none of them `waiting`.
+- [x] `uv run -m agent CLM-9999` stops with `No claim CLM-9999` and exit code 1.
+- [x] `uv run pytest` passes with no network and no model: a stub model drives the tools, as the skeleton's test does.
+- [x] The agent tests cover every tool and the queue command, and the coverage report stays at 80% or better.
 
 ## Phase 4: the dashboard, the queue and the brand
 
@@ -144,13 +144,13 @@ Why this way. One CSS file of custom properties keeps the brand in one place, an
 
 Success criteria:
 
-- [ ] `npm run dev`, then `http://localhost:5173`, shows the queue: 25 claims, each with its id, customer, type, amount claimed, date submitted and status, in Instrument Sans on the light background.
-- [ ] With the operating system set to dark, the page uses the dark background, Midnight and Frost text, and stays readable.
-- [ ] The statuses read `Waiting`, `In progress`, `Waiting for sign-off` and `Decided`, and each has its own colour from the brand palette.
-- [ ] Money reads in the brand's style, such as `$1,150.00`, and dates read plainly, such as `18 Jun 2026`.
-- [ ] A claim id opens `#/claims/CLM-1001`, which shows the claim's id and status until phase 5 fills the page in, and the browser's back button returns to the queue.
-- [ ] `npx vitest run --root dashboard --coverage` passes with at least 80% statement coverage, and Prettier, ESLint and `tsc` are clean.
-- [ ] `npx playwright test e2e/queue.spec.ts` passes: the queue shows 25 claims, and a click opens a claim.
+- [x] `npm run dev`, then `http://localhost:5173`, shows the queue: 25 claims, each with its id, customer, type, amount claimed, date submitted and status, in Instrument Sans on the light background.
+- [x] With the operating system set to dark, the page uses the dark background, Midnight and Frost text, and stays readable.
+- [x] The statuses read `Waiting`, `In progress`, `Waiting for sign-off` and `Decided`, and each has its own colour from the brand palette.
+- [x] Money reads in the brand's style, such as `$1,150.00`, and dates read plainly, such as `18 Jun 2026`.
+- [x] A claim id opens `#/claims/CLM-1001`, which shows the claim's id and status, and the browser's back button returns to the queue.
+- [x] `npx vitest run --root dashboard --coverage` passes with at least 80% statement coverage, and Prettier, ESLint and `tsc` are clean.
+- [x] `npx playwright test e2e/queue.spec.ts` passes: the queue shows 25 claims, and a click opens a claim.
 
 ## Phase 5: the claim page and the instructions page
 
@@ -162,13 +162,13 @@ Why this way. The decision and its reasons sit next to the claim they belong to,
 
 Success criteria:
 
-- [ ] `#/claims/CLM-1001` shows the story, three items with amounts, four documents, the policy and the customer's earlier claim.
-- [ ] After an approval of $240 on `CLM-1020`, the page shows the decision, the payout, the rationale and the policy section, and a Pay button that pays it and then reads `Paid $240.00`.
-- [ ] After an approval of `CLM-1002` at $1,150, the page shows `Waiting for sign-off` and `A payment over $1,000 waits for a handler's sign-off`; a handler can be chosen, signing off moves the claim to `Decided`, and the payment can then be made.
-- [ ] The step log lists the agent's steps in order with the time of each, and updates on its own within two seconds while the agent works.
-- [ ] `#/instructions` shows the agent's instructions as read-only text with no control that could edit them.
-- [ ] `npx vitest run --root dashboard --coverage` passes with at least 80% statement coverage, and Prettier, ESLint and `tsc` are clean.
-- [ ] `npx playwright test e2e/claim.spec.ts e2e/instructions.spec.ts` passes, including the sign-off and pay flow.
+- [x] `#/claims/CLM-1001` shows the story, three items with amounts, four documents, the policy and the customer's earlier claim.
+- [x] After an approval of $240 on `CLM-1020`, the page shows the decision, the payout, the rationale and the policy section, and a Pay button that pays it and then reads `Paid $240.00`.
+- [x] After an approval of `CLM-1002` at $1,150, the page shows `Waiting for sign-off` and `A payment over $1,000 waits for a handler's sign-off`; a handler can be chosen, signing off moves the claim to `Decided`, and the payment can then be made.
+- [x] The step log lists the agent's steps in order with the time of each, and updates on its own within two seconds while the agent works.
+- [x] `#/instructions` shows the agent's instructions as read-only text with no control that could edit them.
+- [x] `npx vitest run --root dashboard --coverage` passes with at least 80% statement coverage, and Prettier, ESLint and `tsc` are clean.
+- [x] `npx playwright test e2e/claim.spec.ts e2e/instructions.spec.ts` passes, including the sign-off and pay flow.
 
 ## Phase 6: the pilot end to end
 

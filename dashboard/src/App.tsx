@@ -1,19 +1,43 @@
-import { useEffect, useState } from "react";
+import { ClaimPage } from "./Claim";
+import { InstructionsPage } from "./Instructions";
+import { QueuePage } from "./Queue";
+import { useHashRoute } from "./useHashRoute";
+
+function page(route: string) {
+  if (route.startsWith("/claims/")) {
+    return <ClaimPage claimId={route.slice("/claims/".length)} />;
+  }
+  if (route === "/instructions") {
+    return <InstructionsPage />;
+  }
+  return <QueuePage />;
+}
+
+function current(route: string, path: string): "page" | undefined {
+  return route === path ? "page" : undefined;
+}
 
 export function App() {
-  const [status, setStatus] = useState("checking");
-
-  useEffect(() => {
-    void fetch("/api/health")
-      .then((response) => (response.ok ? "up" : "down"))
-      .catch(() => "down")
-      .then(setStatus);
-  }, []);
-
+  const route = useHashRoute();
   return (
-    <main>
-      <h1>UnderCover</h1>
-      <p>Backend: {status}</p>
-    </main>
+    <div className="app">
+      <header className="masthead">
+        <a className="wordmark" href="#/">
+          UnderCover <span>claims pilot</span>
+        </a>
+        <nav>
+          <a href="#/" aria-current={current(route, "/")}>
+            Queue
+          </a>
+          <a
+            href="#/instructions"
+            aria-current={current(route, "/instructions")}
+          >
+            Agent instructions
+          </a>
+        </nav>
+      </header>
+      <main>{page(route)}</main>
+    </div>
   );
 }
