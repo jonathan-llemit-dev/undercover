@@ -72,11 +72,10 @@ CREATE TABLE IF NOT EXISTS claims (
     signed_off_at TEXT
 );
 CREATE TABLE IF NOT EXISTS claim_steps (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     claim_id TEXT NOT NULL,
-    seq INTEGER NOT NULL,
     at TEXT NOT NULL,
-    message TEXT NOT NULL,
-    PRIMARY KEY (claim_id, seq)
+    message TEXT NOT NULL
 );
 """
 
@@ -228,7 +227,7 @@ def claim(db: sqlite3.Connection, claim_id: str) -> dict[str, Any] | None:
 def steps(db: sqlite3.Connection, claim_id: str) -> list[dict[str, Any]]:
     """The steps the agent has recorded on a claim, in order."""
     rows = db.execute(
-        "SELECT seq, at, message FROM claim_steps WHERE claim_id = ? ORDER BY seq",
+        "SELECT id AS seq, at, message FROM claim_steps WHERE claim_id = ? ORDER BY id",
         (claim_id,),
     ).fetchall()
     return [dict(row) for row in rows]
@@ -292,14 +291,10 @@ def now() -> str:
 
 def add_step(db: sqlite3.Connection, claim_id: str, message: str) -> None:
     """Append a step to a claim's log."""
-    row = db.execute(
-        "SELECT COALESCE(MAX(seq), 0) AS seq FROM claim_steps WHERE claim_id = ?",
-        (claim_id,),
-    ).fetchone()
     with db:
         db.execute(
-            "INSERT INTO claim_steps VALUES (?, ?, ?, ?)",
-            (claim_id, row["seq"] + 1, now(), message),
+            "INSERT INTO claim_steps (claim_id, at, message) VALUES (?, ?, ?)",
+            (claim_id, now(), message),
         )
 
 

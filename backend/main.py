@@ -10,6 +10,8 @@ from fastapi import Depends, FastAPI, HTTPException
 from backend import db as database
 from backend.models import Decision, Payment, SignOff, Step
 
+INSTRUCTIONS = database.ROOT / "agent" / "instructions.md"
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -93,6 +95,12 @@ def get_policy_wording() -> dict[str, str]:
     """Read the policy wording the agent decides from."""
     wording = database.DATA / "policy_wording.md"
     return {"text": wording.read_text(encoding="utf-8")}
+
+
+@app.get("/api/instructions", operation_id="get_instructions")
+def get_instructions() -> dict[str, str]:
+    """Read the agent's instructions, as the agent is given them."""
+    return {"text": INSTRUCTIONS.read_text(encoding="utf-8")}
 
 
 @app.post("/api/claims/{claim_id}/steps", operation_id="add_claim_step")

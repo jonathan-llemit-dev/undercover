@@ -1,56 +1,169 @@
 """The UnderCover Agent."""
 
 import os
+from typing import Any
+from uuid import uuid4
 
 import httpx
 from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain_core.language_models import BaseChatModel
-from langchain_core.tools import tool
+from langchain_core.tools import BaseTool, tool
 from langchain_openai import ChatOpenAI
 from pydantic import SecretStr
 
 load_dotenv(override=True)
 
 BACKEND_URL = "http://localhost:8000"
-OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-DEFAULT_MODEL = "openai/gpt-6-luna"
-SYSTEM_PROMPT = """You are the UnderCover Agent.
-Check that the backend is running, then say hello."""
+DEEPSEEK_BASE_URL = "https://api.deepseek.com"
+DEFAULT_MODEL = "deepseek-flash"
+REASONING_EFFORT = "medium"
 
 
-def backend() -> httpx.Client:
+def client() -> httpx.Client:
     """Return a client for the UnderCover backend."""
-    return httpx.Client(base_url=BACKEND_URL, timeout=10)
-
-
-@tool
-def check_backend() -> str:
-    """Check whether the UnderCover backend is running."""
-    with backend() as client:
-        response = client.get("/api/health")
-    response.raise_for_status()
-    return response.json()["status"]
+    return httpx.Client(base_url=BACKEND_URL, timeout=30)
 
 
 def model() -> ChatOpenAI:
-    """Return the model named in MODEL_NAME, or GPT-6 Luna by default."""
-    name = os.getenv("MODEL_NAME")
+    """Return DeepSeek Flash at medium reasoning, or the model named in MODEL_NAME."""
     return ChatOpenAI(
-        model=name or DEFAULT_MODEL,
-        base_url=OPENROUTER_BASE_URL,
-        api_key=SecretStr(os.environ["OPENROUTER_API_KEY"]),
-        reasoning_effort=None if name else "low",
+        model=os.getenv("MODEL_NAME") or DEFAULT_MODEL,
+        base_url=DEEPSEEK_BASE_URL,
+        api_key=SecretStr(os.environ["DS_API_KEY"]),
+        reasoning_effort=REASONING_EFFORT,
+        timeout=120,
+        max_retries=5,
     )
+
+
+def get(path: str) -> Any:
+    """Read one thing from the backend."""
+    with client() as api:
+        response = api.get(path)
+    response.raise_for_status()
+    return response.json()
+
+
+def instructions() -> str:
+    """Read the agent's instructions, as the backend holds them."""
+    return get("/api/instructions")["text"]
+
+
+def step(claim_id: str, message: str) -> None:
+    """Record what the agent is doing on a claim."""
+    with client() as api:
+        response = api.post(f"/api/claims/{claim_id}/steps", json={"message": message})
+    response.raise_for_status()
+
+
+def tools(claim_id: str) -> list[BaseTool]:
+    """The tools for one claim, with its id bound in."""
+
+    @tool
+    def get_claim() -> dict[str, Any]:
+        """Read this claim: the story, the items claimed and the documents."""
+        claim = get(f"/api/claims/{claim_id}")
+        step(claim_id, "Read the claim, its items and its documents")
+        return claim
+
+    @tool
+    def get_policy(policy_id: str) -> dict[str, Any]:
+        """Read one policy: its plan, its add-ons and the trip it covers."""
+        policy = get(f"/api/policies/{policy_id}")
+        step(claim_id, f"Read policy {policy_id}")
+        return policy
+
+    @tool
+    def get_customer(customer_id: str) -> dict[str, Any]:
+        """Read one customer: their details and the claims they have made before."""
+        customer = get(f"/api/customers/{customer_id}")
+        step(claim_id, f"Read the claim history for {customer_id}")
+        return customer
+
+    @tool
+    def get_policy_wording() -> str:
+        """Read the policy wording, which is what a decision follows."""
+        wording = get("/api/policy-wording")["text"]
+        step(claim_id, "Read the policy wording")
+        return wording
+
+    @tool
+    def record_decision(
+        decision: str, payout: float, rationale: str, policy_section: str
+    ) -> dict[str, Any]:
+        """Record the decision, the payout, the reasoning and the policy section."""
+        with client() as api:
+            response = api.post(
+                f"/api/claims/{claim_id}/decision",
+                json={
+                    "decision": decision,
+                    "payout": payout,
+                    "rationale": rationale,
+                    "policy_section": policy_section,
+                },
+            )
+        response.raise_for_status()
+        step(claim_id, f"Recorded the decision: {decision}")
+        return response.json()
+
+    return [
+        get_claim,
+        get_policy,
+        get_customer,
+        get_policy_wording,
+        record_decision,
+    ]
 
 
 def run(claim_id: str, thread_id: str, llm: BaseChatModel | None = None) -> str:
     """Run the agent on one claim and return its final reply."""
     agent = create_agent(
-        llm or model(), tools=[check_backend], system_prompt=SYSTEM_PROMPT
+        llm or model(),
+        tools=tools(claim_id),
+        system_prompt=instructions(),
     )
     result = agent.invoke(
-        {"messages": [{"role": "user", "content": f"Claim {claim_id}"}]},
+        {"messages": [{"role": "user", "content": f"Decide claim {claim_id}."}]},
         config={"configurable": {"thread_id": thread_id}},
     )
-    return result["messages"][-1].text
+    return str(result["messages"][-1].text)
+
+
+def waiting_claim_ids() -> list[str]:
+    """The claims still waiting, in queue order."""
+    queue = get("/api/queue")
+    return [claim["claim_id"] for claim in queue if claim["status"] == "waiting"]
+
+
+def claim_line(claim_id: str) -> str:
+    """One line saying where a claim got to, read back from the backend."""
+    claim = get(f"/api/claims/{claim_id}")
+    decision = claim["decision"] or "no decision"
+    payout = f"${claim['payout']:,.2f}" if claim["payout"] is not None else "-"
+    return f"{claim_id}  {decision}  {payout}  {claim['status']}"
+
+
+def work(claim_id: str) -> int:
+    """Work one claim and print where it got to."""
+    if claim_id not in [claim["claim_id"] for claim in get("/api/queue")]:
+        print(f"No claim {claim_id}")
+        return 1
+    run(claim_id, f"thread-{claim_id}-{uuid4().hex}")
+    print(claim_line(claim_id))
+    return 0
+
+
+def work_queue() -> int:
+    """Work every waiting claim in queue order and print where each got to."""
+    claim_ids = waiting_claim_ids()
+    for claim_id in claim_ids:
+        run(claim_id, f"thread-{claim_id}-{uuid4().hex}")
+        print(claim_line(claim_id))
+    print(f"Worked {len(claim_ids)} claims.")
+    return 0
+
+
+def cli(argv: list[str]) -> int:
+    """Work one claim when one is named, and the whole queue otherwise."""
+    return work(argv[0]) if argv else work_queue()

@@ -1,7 +1,10 @@
 """Steps, decisions, sign-off and the rule on payments over $1,000."""
 
+from concurrent.futures import ThreadPoolExecutor
+
 from fastapi.testclient import TestClient
 
+from backend import db
 from backend.main import app
 
 client = TestClient(app)
@@ -197,7 +200,7 @@ def test_every_operation_has_an_id_a_docstring_and_no_optional_input():
     operations = [
         operation for methods in paths.values() for operation in methods.values()
     ]
-    assert len(operations) == 11
+    assert len(operations) == 12
     for operation in operations:
         assert operation["operationId"]
         assert operation["description"].endswith(".")
@@ -210,3 +213,19 @@ def test_every_operation_has_an_id_a_docstring_and_no_optional_input():
         assert query == []
         if "requestBody" in operation:
             assert operation["requestBody"]["required"] is True
+
+
+def test_steps_written_at_the_same_time_do_not_collide():
+    def record(number: int) -> None:
+        connection = db.connect()
+        db.add_step(connection, "CLM-1001", f"Step {number}")
+        connection.close()
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        list(pool.map(record, range(5)))
+
+    connection = db.connect()
+    written = db.steps(connection, "CLM-1001")
+    connection.close()
+    assert len(written) == 5
+    assert len({step["seq"] for step in written}) == 5
