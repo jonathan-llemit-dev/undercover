@@ -130,7 +130,7 @@ Success criteria:
 - [x] `GET /api/instructions` returns the same text as `agent/instructions.md`.
 - [x] `uv run -m agent CLM-1001` prints one line for the claim, and the claim afterwards has a decision, a payout, a rationale of two or three sentences naming a section of the wording, a policy section, and at least five logged steps, like `Read the claim, its items and its documents` and `Read the policy wording`.
 - [x] An approval over $1,000 leaves the claim `waiting_for_sign_off` with the payment pending. `CLM-1002` came out at $580 after the carrier's settlement and the deductible, so `CLM-1003` is the one that shows the hold.
-- [ ] An approval of $1,000 or less is paid by the agent, and a payment over $1,000 is refused by the backend even when the agent asks for it.
+- [x] An approval of $1,000 or less is paid by the agent, and a payment over $1,000 is refused by the backend even when the agent asks for it.
 - [x] `uv run -m agent` works the remaining waiting claims and leaves none of them `waiting`.
 - [x] `uv run -m agent CLM-9999` stops with `No claim CLM-9999` and exit code 1.
 - [x] `uv run pytest` passes with no network and no model: a stub model drives the tools, as the skeleton's test does.
