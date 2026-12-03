@@ -80,6 +80,16 @@ CREATE TABLE IF NOT EXISTS claim_steps (
 """
 
 
+DROP_TABLES = """
+DROP TABLE IF EXISTS claim_steps;
+DROP TABLE IF EXISTS claims;
+DROP TABLE IF EXISTS policies;
+DROP TABLE IF EXISTS customers;
+DROP TABLE IF EXISTS handlers;
+DROP TABLE IF EXISTS settings;
+"""
+
+
 def connect() -> sqlite3.Connection:
     """Open a connection to the database, creating it if it is missing."""
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -185,11 +195,10 @@ def init() -> None:
 
 
 def reset() -> dict[str, int]:
-    """Delete the database, rebuild it from data/ and return the counts."""
-    DB_PATH.unlink(missing_ok=True)
+    """Empty the database, rebuild it from data/ and return the counts."""
     db = connect()
     with db:
-        db.executescript(SCHEMA)
+        db.executescript(DROP_TABLES + SCHEMA)
         counts = load(db)
     db.close()
     return counts

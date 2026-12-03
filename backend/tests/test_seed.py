@@ -66,3 +66,13 @@ def test_the_seed_holds_the_claims_in_the_file():
     ).fetchall()
     connection.close()
     assert [row["claim_id"] for row in rows] == file_ids
+
+
+def test_reset_runs_while_the_backend_holds_a_connection():
+    held = db.connect()
+
+    counts = db.reset()
+
+    assert counts["claims"] == 25
+    assert len(db.queue(held)) == 25
+    held.close()
