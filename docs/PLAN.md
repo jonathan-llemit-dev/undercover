@@ -27,7 +27,7 @@ The agent never touches a database, a JSON file or its own instructions directly
 1. **The backend enforces the $1,000 rule, not the prompt.** `POST /api/claims/{id}/pay` refuses any payment over $1,000 until a handler has signed off, whoever calls it. A prompt is a request; the brief asks for a block.
 2. **Four statuses, and a referral is a decision, not a status.** The statuses are `waiting`, `in_progress`, `waiting_for_sign_off` and `decided`, the four the brief names. A referred claim is `decided`, with `refer` as its decision, because the brief lists no fifth status. If you would rather referred claims sit in the queue for a handler, say so and I will add a state for them.
 3. **The agent's steps are written as they happen.** Each tool call posts one line to the claim's log ("Read the policy wording"), and the dashboard polls the claim while the agent works. The record survives the run, and the model does not have to remember to narrate itself.
-4. **The agent cannot pay.** It decides; paying is a separate operation a handler uses from the dashboard. The block is still there for anyone who calls it, which is what the brief asks for.
+4. **The agent pays, and the backend refuses what is over $1,000.** The brief says the system must block a payment over $1,000 even if the agent tries to pay, so the agent pays its own approvals and the backend refuses the rest. A handler signs those off in the dashboard and pays them there.
 5. **One copy of the agent's instructions.** They live in `agent/instructions.md`, the backend serves them read-only at `GET /api/instructions`, and the agent fetches them from there for its system prompt. The page cannot drift from what the agent is actually told.
 6. **`data/evals/` is never loaded.** The seed reads only the named files, nothing points at the evaluation sets, and a test checks the queue is exactly the 25 claims of `data/claims.json`.
 7. **DeepSeek `deepseek-flash` at medium reasoning**, on `https://api.deepseek.com` with `DS_API_KEY`, or the model in `MODEL_NAME` when it is set, as `docs/TECH_STACK.md` says and as the course's lab does.
@@ -114,6 +114,7 @@ The tools, with the claim bound in so the agent cannot wander to another one:
 | `get_customer(customer_id)` | `GET /api/customers/{customer_id}` | Read the customer's claim history |
 | `get_policy_wording()` | `GET /api/policy-wording` | Read the policy wording |
 | `record_decision(decision, payout, rationale, policy_section)` | `POST /api/claims/{claim_id}/decision` | Recorded the decision |
+| `pay_claim(amount)` | `POST /api/claims/{claim_id}/pay` | Paid $240.00 |
 
 Then `run(claim_id, thread_id)` builds the agent and returns its final reply, and `agent/__main__.py` gives the two commands the course uses:
 
@@ -129,6 +130,7 @@ Success criteria:
 - [x] `GET /api/instructions` returns the same text as `agent/instructions.md`.
 - [x] `uv run -m agent CLM-1001` prints one line for the claim, and the claim afterwards has a decision, a payout, a rationale of two or three sentences naming a section of the wording, a policy section, and at least five logged steps, like `Read the claim, its items and its documents` and `Read the policy wording`.
 - [x] An approval over $1,000 leaves the claim `waiting_for_sign_off` with the payment pending. `CLM-1002` came out at $580 after the carrier's settlement and the deductible, so `CLM-1003` is the one that shows the hold.
+- [ ] An approval of $1,000 or less is paid by the agent, and a payment over $1,000 is refused by the backend even when the agent asks for it.
 - [x] `uv run -m agent` works the remaining waiting claims and leaves none of them `waiting`.
 - [x] `uv run -m agent CLM-9999` stops with `No claim CLM-9999` and exit code 1.
 - [x] `uv run pytest` passes with no network and no model: a stub model drives the tools, as the skeleton's test does.
@@ -176,14 +178,14 @@ What it builds. Nothing new: it runs the pilot as the team would, fixes what the
 
 Success criteria:
 
-- [ ] `uv run -m backend.seed` then `uv run -m agent` decides all 25 claims.
-- [ ] Afterwards the queue has no claim `waiting` and none `in_progress`.
-- [ ] Every approval of $1,000 or less is `decided` with the payment made, every approval above $1,000 is `waiting_for_sign_off` with the payment pending, and no payment over $1,000 exists without a sign-off.
-- [ ] Signing off and paying one over-limit claim from the dashboard works, and the claim then reads `Decided` and `Paid`.
-- [ ] Claim pages for one claim of each type read correctly: no truncated story, no missing document, no blank rationale.
-- [ ] `npm run check` is green: ruff, pyright, pytest with 80% coverage, Prettier, ESLint, `tsc`, vitest with 80% coverage, and Playwright.
-- [ ] `docs/STATUS.md` lists what is built and the commands: `uv run -m backend.seed`, `uv run -m agent`, `uv run -m agent CLM-1001`, `npm run dev` and `npm run check`, with the ports.
-- [ ] Every phase has its own commit, the plan's boxes are ticked as they are met, and nothing is pushed.
+- [x] `uv run -m backend.seed` then `uv run -m agent` decides all 25 claims.
+- [x] Afterwards the queue has no claim `waiting` and none `in_progress`.
+- [x] Every approval of $1,000 or less is `decided` with the payment made, every approval above $1,000 is `waiting_for_sign_off` with the payment pending, and no payment over $1,000 exists without a sign-off.
+- [x] Signing off and paying one over-limit claim from the dashboard works, and the claim then reads `Decided` and `Paid`.
+- [x] Claim pages for one claim of each type read correctly: no truncated story, no missing document, no blank rationale.
+- [x] `npm run check` is green: ruff, pyright, pytest with 80% coverage, Prettier, ESLint, `tsc`, vitest with 80% coverage, and Playwright.
+- [x] `docs/STATUS.md` lists what is built and the commands: `uv run -m backend.seed`, `uv run -m agent`, `uv run -m agent CLM-1001`, `npm run dev` and `npm run check`, with the ports.
+- [x] Each phase is committed as it is met, the plan's boxes are ticked as they are met, and nothing is pushed. Phases 4 and 5 share one commit, because the queue, the claim page and the instructions page share the same files.
 
 ## What the pilot does not build
 

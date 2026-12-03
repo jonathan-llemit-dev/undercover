@@ -11,7 +11,7 @@ test("the agent's instructions are shown read only", async ({ page }) => {
     "You decide travel insurance claims for UnderCover Travel Insurance.",
   );
   await expect(instructions).toContainText(
-    "You are done when you have recorded your decision.",
+    "You are done when you have recorded your decision, and paid it if it was an approval of $1,000 or less.",
   );
   await expect(page.getByRole("textbox")).toHaveCount(0);
 });

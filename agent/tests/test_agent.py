@@ -181,3 +181,39 @@ def test_the_module_runs_the_command_line(monkeypatch, capsys):
         runpy.run_module("agent", run_name="__main__")
     assert stopped.value.code == 0
     assert capsys.readouterr().out.startswith("CLM-1001  no decision")
+
+
+def test_pay_claim_pays_an_approval_under_the_limit(monkeypatch):
+    monkeypatch.setattr(main, "client", api)
+    tools = main.tools("CLM-1020")
+    tools[4].invoke(
+        {
+            "decision": "approve",
+            "payout": 240,
+            "rationale": "Section 5 covers the theft.",
+            "policy_section": "Section 5",
+        }
+    )
+    assert tools[5].invoke({"amount": 240}) == {"paid": True}
+    claim = client.get("/api/claims/CLM-1020").json()
+    assert claim["payment_status"] == "paid"
+    assert claim["steps"][-1]["message"] == "Paid $240.00"
+
+
+def test_pay_claim_reports_a_refusal_over_the_limit(monkeypatch):
+    monkeypatch.setattr(main, "client", api)
+    tools = main.tools("CLM-1002")
+    tools[4].invoke(
+        {
+            "decision": "approve",
+            "payout": 1150,
+            "rationale": "Section 5 covers the loss.",
+            "policy_section": "Section 5",
+        }
+    )
+    refusal = tools[5].invoke({"amount": 1150})
+    assert refusal == {
+        "paid": False,
+        "reason": "A payment over $1,000 waits for a handler's sign-off",
+    }
+    assert client.get("/api/claims/CLM-1002").json()["payment_status"] == "pending"

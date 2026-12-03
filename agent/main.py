@@ -107,12 +107,23 @@ def tools(claim_id: str) -> list[BaseTool]:
         step(claim_id, f"Recorded the decision: {decision}")
         return response.json()
 
+    @tool
+    def pay_claim(amount: float) -> dict[str, Any]:
+        """Pay the claim you approved; over $1,000 waits for a handler's sign-off."""
+        with client() as api:
+            response = api.post(f"/api/claims/{claim_id}/pay", json={"amount": amount})
+        if not response.is_success:
+            return {"paid": False, "reason": response.json()["detail"]}
+        step(claim_id, f"Paid ${amount:,.2f}")
+        return {"paid": True}
+
     return [
         get_claim,
         get_policy,
         get_customer,
         get_policy_wording,
         record_decision,
+        pay_claim,
     ]
 
 
