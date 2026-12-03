@@ -10,22 +10,22 @@ From Google Fonts:
 
 ## Colors
 
-- **Primary**: Sea Green `#06D6A0`, Midnight text
-- **Secondary**: Marigold `#FFC145`, Midnight text
-- **Tertiary**: Coral `#F78C6B`, Midnight text
-- **Information**: Cerulean `#118AB2`, white text
-- **Highlight or alert**: Raspberry `#EF476F`, white text
-- **Ink on light backgrounds**: Midnight `#073B4C`
-- **Ink on dark backgrounds**: Sea Mist `#CDD8DB`
+- **Primary**: Cobalt `#2563EB`, white text
+- **Secondary**: Aqua Teal `#2EC4B6`, Midnight text
+- **Tertiary**: Slate `#9FB3C8`, Midnight text
+- **Information**: Indigo `#4F46E5`, white text
+- **Highlight or alert**: Crimson `#E11D48`, white text
+- **Ink on light backgrounds**: Midnight Navy `#0B1F33`
+- **Ink on dark backgrounds**: Frost `#D5DEE8`
 
-Use Sea Green, Marigold and Coral when three things sit side by side, such as a claim's states or chart series. Add Cerulean fourth and Raspberry fifth.
+Use Cobalt, Aqua Teal and Slate when three things sit side by side, such as a claim's states or chart series. Add Indigo fourth and Crimson fifth.
 
 ## Surfaces
 
-- **Light mode**: page background `#F0F4F5`, white panels and cards
-- **Dark mode**: page background `#04232E`, black panels and cards
+- **Light mode**: page background `#F1F5F9`, white panels and cards
+- **Dark mode**: page background `#08131F`, black panels and cards
 
-Panels are rounded with no outline. Sea Green and Marigold are too bright for small text, so darken them for headings and body text on light backgrounds and lighten them on dark ones.
+Panels are rounded with no outline. Aqua Teal and Slate are too bright for small text, so darken them for headings and body text on light backgrounds and lighten them on dark ones. Cobalt and Indigo work as text on light backgrounds but should be lightened on dark ones.
 
 ## Avoid
 
