@@ -5,9 +5,9 @@ The pilot in `docs/SPEC.md` is built: the queue, each claim in full, the agent's
 ## What is built
 
 - `backend/`: FastAPI over SQLite. It holds the claims, the policies, the customers, the handlers, the run's records and the agent's instructions, and it records the decisions, the step log, the sections the agent read and the payments. The policy wording and the claims manual are served a section at a time. A failed claim is requeued once and then left for a handler, and a claim that already has a decision is never touched again. Paying is a separate operation, and it refuses any payment over $1,000 until a handler has signed off, whoever asks.
-- `dashboard/`: React and Vite. The queue with where each claim stands, a claim in full with the agent's decision and its reasons, the step log, the sign-off and the pay actions, and the agent's instructions read only. Pages refresh every two seconds while the agent works.
+- `dashboard/`: React and Vite. The queue with where each claim stands and the current run's to-do list above it, a claim in full with the agent's decision, its reasons, the sections it read and the step log, the sign-off and the pay actions, and both sets of agent instructions read only. Pages refresh every two seconds while the agent works.
 - `agent/`: two agents on LangChain `create_agent`. The queue agent plans a run as a to-do list, chooses the order, hands each claim to a fresh claim agent and finishes with a summary. The claim agent works one claim from a clean start: it reads the claim, the policy, the customer's history and the sections of the wording and the manual it needs, records the decision and pays it. Their tools call the backend's API only, and every step is recorded on the claim. Retries for model calls and tool calls live in `agent/middleware.py`, and the model is `deepseek-flash` at low reasoning effort.
-- `e2e/`: Playwright tests of the queue, a claim, the sign-off and pay flow, and the instructions page.
+- `e2e/`: Playwright tests of the queue and the run's to-do list, a claim with what the agent read, the sign-off and pay flow, and the instructions page.
 
 ## Running it
 

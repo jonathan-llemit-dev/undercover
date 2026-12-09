@@ -28,6 +28,21 @@ test("a claim shows the claim in full, its documents and the steps", async ({
   ).toBeVisible();
 });
 
+test("a claim shows the sections the agent read", async ({ page, request }) => {
+  await request.post("/api/claims/CLM-1005/reads", {
+    data: { document: "claims_manual", section: "10" },
+  });
+
+  await page.goto("/#/claims/CLM-1005");
+
+  await expect(
+    page.getByRole("heading", { name: "What the agent read" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Claims manual · 10. Meals without receipts"),
+  ).toBeVisible();
+});
+
 test("a payment over $1,000 waits for a handler's sign-off", async ({
   page,
   request,

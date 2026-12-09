@@ -28,6 +28,7 @@ const claim = {
   signed_off_by: null,
   signed_off_at: null,
   steps: [],
+  reads: [],
 };
 
 const responses: Record<string, unknown> = {
@@ -76,7 +77,11 @@ const responses: Record<string, unknown> = {
     previous_claims: [],
   },
   "/api/handlers": [],
-  "/api/instructions": { text: "# The UnderCover Agent" },
+  "/api/run": null,
+  "/api/instructions": {
+    queue: "# Running the queue",
+    claim: "# Working a claim",
+  },
 };
 
 function stubBackend(): void {
@@ -85,9 +90,8 @@ function stubBackend(): void {
     vi.fn((input: RequestInfo | URL) => {
       const url = input instanceof Request ? input.url : String(input);
       const path = new URL(url, "http://localhost").pathname;
-      return Promise.resolve(
-        new Response(JSON.stringify(responses[path] ?? {})),
-      );
+      const body = path in responses ? responses[path] : {};
+      return Promise.resolve(new Response(JSON.stringify(body)));
     }),
   );
 }
@@ -141,7 +145,5 @@ it("says when the backend cannot be reached", async () => {
     vi.fn(() => Promise.resolve(new Response("{}", { status: 500 }))),
   );
   render(<App />);
-  expect(
-    await screen.findByText("Could not read /api/queue: 500"),
-  ).toBeDefined();
+  expect(await screen.findByText("Could not read /api/run: 500")).toBeDefined();
 });

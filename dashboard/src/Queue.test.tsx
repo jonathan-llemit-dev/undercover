@@ -1,9 +1,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import type { QueueClaim, Run } from "./api";
 import { QueuePage } from "./Queue";
 
-const claims = [
+const claims: QueueClaim[] = [
   {
     claim_id: "CLM-1001",
     customer_id: "CUS-3001",
@@ -44,31 +45,67 @@ const claims = [
     amount_claimed: 186,
     status: "decided",
   },
+  {
+    claim_id: "CLM-1005",
+    customer_id: "CUS-3005",
+    customer_name: "Noor Haddad",
+    claim_type: "passport",
+    submitted_on: "2026-08-12",
+    summary: "Passport lost",
+    amount_claimed: 240,
+    status: "needs_handler",
+  },
 ];
+
+const run: Run = {
+  run_id: "RUN-1",
+  cap: 5,
+  started_at: "2026-12-09T10:00:00+00:00",
+  finished_at: null,
+  summary: null,
+  todos: [
+    { title: "Work the trip delays", status: "todo" },
+    { title: "Work CLM-1001", status: "in_progress" },
+    { title: "Leave the passport claim for a handler", status: "done" },
+  ],
+  claims: ["CLM-1001", "CLM-1002", "CLM-1003"],
+  waiting: [],
+  slots_left: 2,
+};
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-async function showQueue(): Promise<void> {
+function stubBackend(current: Run | null): void {
   vi.stubGlobal(
     "fetch",
-    vi.fn(() => Promise.resolve(new Response(JSON.stringify(claims)))),
+    vi.fn((input: RequestInfo | URL) => {
+      const url = input instanceof Request ? input.url : String(input);
+      const path = new URL(url, "http://localhost").pathname;
+      const body = path === "/api/run" ? current : claims;
+      return Promise.resolve(new Response(JSON.stringify(body)));
+    }),
   );
+}
+
+async function showQueue(current: Run | null = run): Promise<void> {
+  stubBackend(current);
   render(<QueuePage />);
   await screen.findByRole("heading", { name: "Claims queue" });
 }
 
 it("lists every claim with where it stands", async () => {
   await showQueue();
-  expect(screen.getAllByRole("row")).toHaveLength(5);
+  expect(screen.getAllByRole("row")).toHaveLength(6);
   const badges = [...document.querySelectorAll("tbody .badge")];
   expect(badges.map((badge) => badge.textContent)).toEqual([
     "Waiting",
     "Waiting for sign-off",
     "In progress",
     "Decided",
+    "Needs a handler",
   ]);
 });
 
@@ -96,7 +133,66 @@ it("counts the claims in each state", async () => {
     "1In progress",
     "1Waiting for sign-off",
     "1Decided",
+    "1Needs a handler",
   ]);
+});
+
+it("shows the run's plan above the table", async () => {
+  await showQueue();
+  expect(screen.getByRole("heading", { name: "This run" })).toBeDefined();
+  expect(screen.getByText("Capped at 5 claims")).toBeDefined();
+  expect(screen.getByText("3 of 5 worked")).toBeDefined();
+  expect(screen.getByText("Work the trip delays")).toBeDefined();
+  const badges = [...document.querySelectorAll(".todos .badge")];
+  expect(badges.map((badge) => badge.textContent)).toEqual([
+    "To do",
+    "In progress",
+    "Done",
+  ]);
+  const panel = screen
+    .getByRole("heading", { name: "This run" })
+    .closest(".panel");
+  const table = document.querySelector("table");
+  expect(panel).not.toBeNull();
+  expect(table).not.toBeNull();
+  if (panel === null || table === null) {
+    throw new Error("The run panel and the table should both be on the page");
+  }
+  expect(
+    panel.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});
+
+it("names a to-do left for a handler", async () => {
+  await showQueue({
+    ...run,
+    todos: [
+      { title: "Leave CLM-1005 for a handler", status: "left_for_handler" },
+    ],
+  });
+  expect(screen.getByText("Left for a handler")).toBeDefined();
+});
+
+it("shows the summary of a finished run", async () => {
+  await showQueue({
+    ...run,
+    finished_at: "2026-12-09T10:20:00+00:00",
+    summary: "Worked three claims and approved two.",
+  });
+  expect(
+    screen.getByText("Worked three claims and approved two."),
+  ).toBeDefined();
+});
+
+it("says when there has not been a run", async () => {
+  await showQueue(null);
+  expect(screen.getByText("No run yet.")).toBeDefined();
+  expect(screen.getAllByRole("row")).toHaveLength(6);
+});
+
+it("says when the run has no to-dos yet", async () => {
+  await showQueue({ ...run, todos: [] });
+  expect(screen.getByText("No to-dos yet.")).toBeDefined();
 });
 
 it("links each claim to its page", async () => {

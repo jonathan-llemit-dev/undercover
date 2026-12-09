@@ -244,16 +244,16 @@ Why this way. The to-do list is the run's plan, so it belongs above the queue ra
 
 Success criteria:
 
-- [ ] With a run of three to-dos, the queue page shows `This run`, the cap, the worked count and the three items with their badges, above the table of 25 claims.
-- [ ] The list updates within two seconds when a to-do is changed with `PUT /api/runs/{run_id}/todos`, and a finished run shows its summary.
-- [ ] With no run, the queue page shows `No run yet.` and the table, with no error.
-- [ ] A `needs_handler` claim shows `Needs a handler` in the queue counts and on its row.
-- [ ] After `POST /api/claims/CLM-1005/reads` for `claims_manual` section `10`, `#/claims/CLM-1005` shows `What the agent read` with `Claims manual · 10. Meals without receipts`.
-- [ ] A claim with no reads shows the panel with `The agent has not read anything yet.`
-- [ ] `#/instructions` shows `Running the queue` and `Working a claim`, each with its text and no control that could edit it.
-- [ ] `npx vitest run --root dashboard --coverage` passes with at least 80% statement coverage, and Prettier, ESLint and `tsc` are clean.
-- [ ] `npx playwright test e2e/queue.spec.ts e2e/claim.spec.ts e2e/instructions.spec.ts` passes.
-- [ ] The pages follow `docs/BRAND.md`: Instrument Sans, the palette, light and dark, no borders on one edge and no gradients.
+- [x] With a run of three to-dos, the queue page shows `This run`, the cap, the worked count and the three items with their badges, above the table of 25 claims.
+- [x] The list updates within two seconds when a to-do is changed with `PUT /api/runs/{run_id}/todos`, and a finished run shows its summary.
+- [x] With no run, the queue page shows `No run yet.` and the table, with no error.
+- [x] A `needs_handler` claim shows `Needs a handler` in the queue counts and on its row.
+- [x] After `POST /api/claims/CLM-1005/reads` for `claims_manual` section `10`, `#/claims/CLM-1005` shows `What the agent read` with `Claims manual · 10. Meals without receipts`.
+- [x] A claim with no reads shows the panel with `The agent has not read anything yet.`
+- [x] `#/instructions` shows `Running the queue` and `Working a claim`, each with its text and no control that could edit it.
+- [x] `npx vitest run --root dashboard --coverage` passes with at least 80% statement coverage, and Prettier, ESLint and `tsc` are clean.
+- [x] `npx playwright test e2e/queue.spec.ts e2e/claim.spec.ts e2e/instructions.spec.ts` passes.
+- [x] The pages follow `docs/BRAND.md`: Instrument Sans, the palette, light and dark, no borders on one edge and no gradients.
 
 ## Phase 6: the documents, a real capped run, and the checks
 

@@ -6,12 +6,21 @@ test("the agent's instructions are shown read only", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Agent instructions" }),
   ).toBeVisible();
-  const instructions = page.locator("pre.instructions");
-  await expect(instructions).toContainText(
-    "You decide travel insurance claims for UnderCover Travel Insurance.",
+  await expect(
+    page.getByRole("heading", { name: "Running the queue" }),
+  ).toBeVisible();
+  const queue = page.locator("pre.instructions").first();
+  await expect(queue).toContainText(
+    "You run the UnderCover Agent's queue for UnderCover Travel Insurance.",
   );
-  await expect(instructions).toContainText(
-    "You are done when you have recorded your decision, and paid it if it was an approval of $1,000 or less.",
+  await expect(queue).toContainText("check_missed_claims");
+  await expect(
+    page.getByRole("heading", { name: "Working a claim" }),
+  ).toBeVisible();
+  const claim = page.locator("pre.instructions").nth(1);
+  await expect(claim).toContainText(
+    "You decide one travel insurance claim for UnderCover Travel Insurance.",
   );
+  await expect(claim).toContainText("claims manual");
   await expect(page.getByRole("textbox")).toHaveCount(0);
 });

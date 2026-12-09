@@ -1,7 +1,30 @@
 export type Status =
-  "waiting" | "in_progress" | "waiting_for_sign_off" | "decided";
+  | "waiting"
+  | "in_progress"
+  | "waiting_for_sign_off"
+  | "decided"
+  | "needs_handler";
 
 export type PaymentStatus = "none" | "pending" | "paid";
+
+export type TodoStatus = "todo" | "in_progress" | "done" | "left_for_handler";
+
+export interface Todo {
+  title: string;
+  status: TodoStatus;
+}
+
+export interface Run {
+  run_id: string;
+  cap: number;
+  started_at: string;
+  finished_at: string | null;
+  summary: string | null;
+  todos: Todo[];
+  claims: string[];
+  waiting: QueueClaim[];
+  slots_left: number;
+}
 
 export interface QueueClaim {
   claim_id: string;
@@ -32,6 +55,13 @@ export interface Step {
   message: string;
 }
 
+export interface SectionRead {
+  document: string;
+  section: string;
+  title: string;
+  at: string;
+}
+
 export interface Claim {
   claim_id: string;
   policy_id: string;
@@ -56,6 +86,7 @@ export interface Claim {
   signed_off_by: string | null;
   signed_off_at: string | null;
   steps: Step[];
+  reads: SectionRead[];
 }
 
 export interface Policy {
@@ -127,6 +158,8 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 
 export const fetchQueue = (): Promise<QueueClaim[]> => get("/api/queue");
 
+export const fetchRun = (): Promise<Run | null> => get("/api/run");
+
 export const fetchClaim = (claimId: string): Promise<Claim> =>
   get(`/api/claims/${claimId}`);
 
@@ -138,8 +171,10 @@ export const fetchCustomer = (customerId: string): Promise<Customer> =>
 
 export const fetchHandlers = (): Promise<Handler[]> => get("/api/handlers");
 
-export const fetchInstructions = (): Promise<{ text: string }> =>
-  get("/api/instructions");
+export const fetchInstructions = (): Promise<{
+  queue: string;
+  claim: string;
+}> => get("/api/instructions");
 
 export const signOff = (claimId: string, handlerId: string): Promise<Claim> =>
   post(`/api/claims/${claimId}/sign-off`, { handler_id: handlerId });

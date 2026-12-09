@@ -111,6 +111,7 @@ function makeClaim(overrides: Partial<Claim> = {}): Claim {
         message: "Read the policy wording",
       },
     ],
+    reads: [],
     ...overrides,
   };
 }
@@ -187,6 +188,40 @@ it("shows what the agent did", async () => {
   render(<ClaimPage claimId="CLM-1002" />);
   expect(await screen.findByText("Read the claim")).toBeDefined();
   expect(screen.getByText("Read the policy wording")).toBeDefined();
+});
+
+it("shows the sections the agent read", async () => {
+  stubBackend(
+    makeClaim({
+      reads: [
+        {
+          document: "claims_manual",
+          section: "10",
+          title: "Meals without receipts",
+          at: "2026-12-04T00:59:15+00:00",
+        },
+        {
+          document: "policy_wording",
+          section: "3",
+          title: "Trip Delay",
+          at: "2026-12-04T00:59:20+00:00",
+        },
+      ],
+    }),
+  );
+  render(<ClaimPage claimId="CLM-1002" />);
+  expect(
+    await screen.findByText("Claims manual · 10. Meals without receipts"),
+  ).toBeDefined();
+  expect(screen.getByText("Policy wording · 3. Trip Delay")).toBeDefined();
+});
+
+it("says when the agent has read nothing", async () => {
+  stubBackend(makeClaim());
+  render(<ClaimPage claimId="CLM-1002" />);
+  expect(
+    await screen.findByText("The agent has not read anything yet."),
+  ).toBeDefined();
 });
 
 it("says when the agent has not decided yet", async () => {

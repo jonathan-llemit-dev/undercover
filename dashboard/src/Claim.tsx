@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 
-import type { Claim, Customer, Handler, Policy } from "./api";
+import type { Claim, Customer, Handler, Policy, SectionRead } from "./api";
 import {
   fetchClaim,
   fetchCustomer,
@@ -9,7 +9,14 @@ import {
   payClaim,
   signOff,
 } from "./api";
-import { day, money, statusLabel, time, typeLabel } from "./format";
+import {
+  day,
+  documentLabel,
+  money,
+  statusLabel,
+  time,
+  typeLabel,
+} from "./format";
 import { usePoll } from "./usePoll";
 
 interface Bundle {
@@ -66,6 +73,7 @@ export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
             handlers={data.handlers}
             onChanged={refresh}
           />
+          <ReadsPanel claim={data.claim} />
           <PolicyPanel policy={data.policy} />
           <CustomerPanel customer={data.customer} />
         </div>
@@ -225,6 +233,31 @@ function Payment({
       )}
       {problem !== null && <p className="notice">{problem}</p>}
     </>
+  );
+}
+
+function readLabel(read: SectionRead): string {
+  return `${documentLabel(read.document)} · ${read.section}. ${read.title}`;
+}
+
+function ReadsPanel({ claim }: Readonly<{ claim: Claim }>) {
+  return (
+    <div className="panel">
+      <h2>What the agent read</h2>
+      {claim.reads.length === 0 ? (
+        <p className="muted">The agent has not read anything yet.</p>
+      ) : (
+        claim.reads.map((read, index) => (
+          <div
+            className="read-row"
+            key={`${read.document}-${read.section}-${String(index)}`}
+          >
+            <span className="read-name">{readLabel(read)}</span>
+            <span className="step-time">{time(read.at)}</span>
+          </div>
+        ))
+      )}
+    </div>
   );
 }
 

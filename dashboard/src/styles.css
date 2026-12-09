@@ -228,6 +228,35 @@ tbody tr:hover {
   color: var(--midnight);
 }
 
+.badge.needs_handler {
+  background: var(--crimson);
+  color: #ffffff;
+}
+
+.badge.todo-todo {
+  background: var(--slate);
+  color: var(--midnight);
+}
+
+.badge.todo-in_progress {
+  background: var(--cobalt);
+  color: #ffffff;
+}
+
+.badge.todo-done {
+  background: var(--aqua);
+  color: var(--midnight);
+}
+
+.badge.todo-left_for_handler {
+  background: var(--crimson);
+  color: #ffffff;
+}
+
+.count.needs_handler strong {
+  color: var(--crimson-ink);
+}
+
 .grid {
   display: grid;
   grid-template-columns: 2fr 1fr;
@@ -325,6 +354,50 @@ dd {
   color: var(--muted);
   white-space: nowrap;
   padding-top: 2px;
+}
+
+.read-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 7px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.read-row:first-of-type {
+  border-top: none;
+}
+
+.read-name {
+  font-weight: 600;
+}
+
+.run-fact {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.todos {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.todos li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.todos li:first-child {
+  border-top: none;
+}
+
+.run-summary {
+  margin: 14px 0 0;
+  color: var(--muted);
 }
 
 .notice {
