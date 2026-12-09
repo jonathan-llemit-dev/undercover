@@ -6,7 +6,7 @@ The pilot in `docs/SPEC.md` is built: the queue, each claim in full, the agent's
 
 - `backend/`: FastAPI over SQLite. It holds the claims, the policies, the customers, the handlers, the run's records and the agent's instructions, and it records the decisions, the step log, the sections the agent read and the payments. The policy wording and the claims manual are served a section at a time. A failed claim is requeued once and then left for a handler, and a claim that already has a decision is never touched again. Paying is a separate operation, and it refuses any payment over $1,000 until a handler has signed off, whoever asks.
 - `dashboard/`: React and Vite. The queue with where each claim stands, a claim in full with the agent's decision and its reasons, the step log, the sign-off and the pay actions, and the agent's instructions read only. Pages refresh every two seconds while the agent works.
-- `agent/`: LangChain `create_agent` on DeepSeek `deepseek-flash` at medium reasoning. Its tools call the backend's API only: read the claim, the policy, the customer's history, the sections of the wording and the manual it needs, record the decision and pay it. Every tool records a step on the claim. `run(claim_id, thread_id)` is the entry point.
+- `agent/`: two agents on LangChain `create_agent`. The queue agent plans a run as a to-do list, chooses the order, hands each claim to a fresh claim agent and finishes with a summary. The claim agent works one claim from a clean start: it reads the claim, the policy, the customer's history and the sections of the wording and the manual it needs, records the decision and pays it. Their tools call the backend's API only, and every step is recorded on the claim. Retries for model calls and tool calls live in `agent/middleware.py`, and the model is `deepseek-flash` at low reasoning effort.
 - `e2e/`: Playwright tests of the queue, a claim, the sign-off and pay flow, and the instructions page.
 
 ## Running it
@@ -16,15 +16,15 @@ The pilot in `docs/SPEC.md` is built: the queue, each claim in full, the agent's
 | Command | Does |
 |---|---|
 | `uv run -m backend.seed` | resets the queue to the 25 claims in `data/` |
-| `uv run -m agent` | works every waiting claim, in queue order |
-| `uv run -m agent CLM-1001` | works one claim |
+| `uv run -m agent` | starts a run capped at the claims waiting at the start, and works them |
+| `uv run -m agent --cap 5` | starts a run capped at five claims, leaving the rest waiting |
+| `uv run -m agent CLM-1001` | works one claim, with no run |
 | `npm run dev` | the dashboard at http://localhost:5173, the backend at http://localhost:8000 |
 | `npm run check` | every check |
 
-A run of the whole queue takes about twenty minutes on DeepSeek Flash and costs a few cents. If a run stops partway, run it again: it picks up the claims still waiting.
+A run of the whole queue takes about twenty minutes on DeepSeek Flash and costs a few cents. If a run stops partway, run it again: it picks up the claims still waiting. A claim that fails once goes back in the queue, and one that fails twice is left for a handler.
 
 ## What the pilot does not do
 
-- The agent reads the sections of the wording and the manual it needs, but it does not yet plan a run of its own, keep a to-do list or recover from a failure.
 - No sign-in, no real payments and no messages to customers.
 - No scoring against `data/evals/`. Those claims are never loaded: the database holds the 25 claims of `data/claims.json` and nothing else.

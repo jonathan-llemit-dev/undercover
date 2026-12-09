@@ -210,23 +210,23 @@ Why this way. The queue agent is the pilot's failure: one long conversation that
 
 Success criteria:
 
-- [ ] `GET /api/instructions` returns two texts, the queue one starting `# Running the queue` and the claim one starting `# Working a claim`.
-- [ ] The claim instructions name the claims manual and the policy wording, and say to look up the section rather than expect a whole document.
-- [ ] `agent.api.model()` returns `deepseek-flash` at reasoning effort `low` with no `MODEL_NAME`, and the model named in `MODEL_NAME` when it is set.
-- [ ] `read_section("claims_manual", "9")` returns text containing `third claim within any 12 month period` and adds one read to `CLM-1001`.
-- [ ] `list_sections()` returns both documents and records no read.
-- [ ] The claim agent's decision and payment tools work against the backend as the pilot's did.
-- [ ] A stub model driving the queue agent stores a to-do list, and `GET /api/run` shows it.
-- [ ] One stub model drives both agents in one test: the queue agent plans, calls `work_claim`, the claim agent inside it reads sections and records a decision, and the queue agent then calls `finish_run`. The claim is decided and the run has a summary.
-- [ ] A stub claim agent that raises does not stop the run: the next claim is still worked, and the failed claim is back in the queue with one attempt.
-- [ ] A stub claim agent that fails twice leaves the claim `needs_handler`, and a third `work_claim` is refused by the cap or the claim state, not by an exception.
-- [ ] `work_claim` on a claim that the run already holds does not use a second slot.
-- [ ] The cap holds end to end: a stub run asked to work six claims on a cap of 5 works five and reports the sixth as refused.
-- [ ] `check_missed_claims()` returns a waiting claim the run skipped, and the run works it when asked.
-- [ ] `RetryModel` retries a model that raises twice and succeeds on the third call; after three failures it raises. `RetryTools` retries a failing tool once, and after that the model receives the error.
-- [ ] `uv run -m agent --cap 3` works three claims and prints one line per claim plus `Worked 3 claims.`; `uv run -m agent CLM-1001` prints one line for that claim; `uv run -m agent CLM-9999` prints `No claim CLM-9999` and exits 1.
-- [ ] The run prints the summary the backend holds at the end, read back rather than taken from the model.
-- [ ] `uv run pytest` passes with no network and at least 80% coverage.
+- [x] `GET /api/instructions` returns two texts, the queue one starting `# Running the queue` and the claim one starting `# Working a claim`.
+- [x] The claim instructions name the claims manual and the policy wording, and say to look up the section rather than expect a whole document.
+- [x] `agent.api.model()` returns `deepseek-flash` at reasoning effort `low` with no `MODEL_NAME`, and the model named in `MODEL_NAME` when it is set.
+- [x] `read_section("claims_manual", "9")` returns text containing `third claim within any 12 month period` and adds one read to `CLM-1001`.
+- [x] `list_sections()` returns both documents and records no read.
+- [x] The claim agent's decision and payment tools work against the backend as the pilot's did.
+- [x] A stub model driving the queue agent stores a to-do list, and `GET /api/run` shows it.
+- [x] One stub model drives both agents in one test: the queue agent plans, calls `work_claim`, the claim agent inside it reads sections and records a decision, and the queue agent then calls `finish_run`. The claim is decided and the run has a summary.
+- [x] A stub claim agent that raises does not stop the run: the next claim is still worked, and the failed claim is back in the queue with one attempt.
+- [x] A stub claim agent that fails twice leaves the claim `needs_handler`, and a third `work_claim` is refused by the cap or the claim state, not by an exception.
+- [x] `work_claim` on a claim that the run already holds does not use a second slot.
+- [x] The cap holds end to end: a stub run asked to work six claims on a cap of 5 works five and reports the sixth as refused.
+- [x] `check_missed_claims()` returns a waiting claim the run skipped, and the run works it when asked.
+- [x] `RetryModel` retries a model that raises twice and succeeds on the third call; after three failures it raises. `RetryTools` retries a failing tool once, and after that the model receives the error.
+- [x] `uv run -m agent --cap 3` works three claims and prints one line per claim plus `Worked 3 claims.`; `uv run -m agent CLM-1001` prints one line for that claim; `uv run -m agent CLM-9999` prints `No claim CLM-9999` and exits 1.
+- [x] The run prints the summary the backend holds at the end, read back rather than taken from the model.
+- [x] `uv run pytest` passes with no network and at least 80% coverage.
 
 ## Phase 5: the dashboard
 

@@ -143,6 +143,15 @@ def test_a_claim_starts_with_no_reads():
     assert client.get("/api/claims/CLM-1001").json()["reads"] == []
 
 
+def test_the_agent_has_two_sets_of_instructions():
+    response = client.get("/api/instructions")
+    assert response.status_code == 200
+    instructions = response.json()
+    assert instructions["queue"].startswith("# Running the queue")
+    assert instructions["claim"].startswith("# Working a claim")
+    assert "claims manual" in instructions["claim"]
+
+
 def test_the_read_operations_are_listed():
     paths = app.openapi()["paths"]
     operations = {
