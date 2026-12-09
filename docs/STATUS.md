@@ -24,6 +24,8 @@ The harness in `docs/HARNESS.md` is built on the pilot. The UnderCover Agent wor
 
 A run capped at five claims on DeepSeek Flash takes a few minutes and costs a few cents. If a run stops partway, run it again: it picks up the claims still waiting. A claim that fails once goes back in the queue, and one that fails twice is left for a handler and shows as `Needs a handler` in the dashboard.
 
+`npm run check` reseeds and then runs the browser tests, and those tests leave their own runs, to-dos and claims behind. Reseed again before a demo, so the queue page starts with 25 waiting claims and `No run yet.`
+
 ## What the product does not do
 
 - No sign-in, no real payments and no messages to customers.
