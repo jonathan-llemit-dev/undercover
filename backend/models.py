@@ -47,6 +47,12 @@ class RunStart(BaseModel):
     cap: int = Field(gt=0)
 
 
+class Failure(BaseModel):
+    """What went wrong on a claim."""
+
+    message: str
+
+
 class Todo(BaseModel):
     """One item of a run's plan."""
 

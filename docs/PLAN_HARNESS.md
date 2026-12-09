@@ -146,14 +146,14 @@ Why this way. The retry budget belongs to the claim, so a second run cannot quie
 
 Success criteria:
 
-- [ ] `POST /api/claims/CLM-1001/fail` with `{"message": "Timed out"}` returns `{"outcome": "requeued", "attempts": 1, "status": "waiting"}` and records the step.
-- [ ] A second failure returns `{"outcome": "left_for_handler", "attempts": 2, "status": "needs_handler"}`.
-- [ ] `GET /api/queue` shows `CLM-1001` as `needs_handler`, and `GET /api/runs/RUN-1/waiting` does not list it.
-- [ ] A claim that is not waiting is still put back to `waiting` by its first failure, so a claim left `in_progress` by a dead process comes back into the queue.
-- [ ] After a decision on `CLM-1020`, a failure returns `{"outcome": "already_decided", "attempts": 0, "status": "decided"}`, leaves the decision and the status alone and records the step.
-- [ ] A second decision on a decided claim is a 409, and a second payment on a paid claim is a 409.
-- [ ] An unknown claim is a 404 with `No claim CLM-9999`.
-- [ ] `uv run pytest` passes with at least 80% coverage, and every rule above has a test.
+- [x] `POST /api/claims/CLM-1001/fail` with `{"message": "Timed out"}` returns `{"outcome": "requeued", "attempts": 1, "status": "waiting"}` and records the step.
+- [x] A second failure returns `{"outcome": "left_for_handler", "attempts": 2, "status": "needs_handler"}`.
+- [x] `GET /api/queue` shows `CLM-1001` as `needs_handler`, and `GET /api/runs/RUN-1/waiting` does not list it.
+- [x] A claim that is not waiting is still put back to `waiting` by its first failure, so a claim left `in_progress` by a dead process comes back into the queue.
+- [x] After a decision on `CLM-1020`, a failure returns `{"outcome": "already_decided", "attempts": 0, "status": "decided"}`, leaves the decision and the status alone and records the step.
+- [x] A second decision on a decided claim is a 409, and a second payment on a paid claim is a 409.
+- [x] An unknown claim is a 404 with `No claim CLM-9999`.
+- [x] `uv run pytest` passes with at least 80% coverage, and every rule above has a test.
 
 ## Phase 4: the agent's harness
 

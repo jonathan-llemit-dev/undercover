@@ -69,7 +69,8 @@ CREATE TABLE IF NOT EXISTS claims (
     payment_status TEXT NOT NULL,
     paid_amount REAL,
     signed_off_by TEXT,
-    signed_off_at TEXT
+    signed_off_at TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS claim_steps (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -178,8 +179,10 @@ def load(db: sqlite3.Connection) -> dict[str, int]:
         ],
     )
     db.executemany(
-        "INSERT INTO claims VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'waiting', "
-        "NULL, NULL, NULL, NULL, NULL, 'none', NULL, NULL, NULL)",
+        "INSERT INTO claims (claim_id, policy_id, customer_id, claim_type, "
+        "submitted_on, incident_date, incident_location, summary, story, "
+        "amount_claimed, items, documents, status, payment_status) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'waiting', 'none')",
         [
             (
                 c["claim_id"],
@@ -411,6 +414,17 @@ def record_payment(db: sqlite3.Connection, claim_id: str, amount: float) -> None
             "UPDATE claims SET payment_status = 'paid', paid_amount = ? "
             "WHERE claim_id = ?",
             (amount, claim_id),
+        )
+
+
+def set_failure(
+    db: sqlite3.Connection, claim_id: str, attempts: int, status: str
+) -> None:
+    """Count a failure against a claim and put it where the budget says."""
+    with db:
+        db.execute(
+            "UPDATE claims SET attempts = ?, status = ? WHERE claim_id = ?",
+            (attempts, status, claim_id),
         )
 
 

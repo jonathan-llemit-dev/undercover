@@ -11,6 +11,7 @@ from backend import db as database
 from backend import documents
 from backend.models import (
     Decision,
+    Failure,
     Payment,
     Read,
     RunClaim,
@@ -22,6 +23,8 @@ from backend.models import (
 )
 
 INSTRUCTIONS = database.ROOT / "agent" / "instructions.md"
+
+TRIES_BEFORE_A_HANDLER = 2
 
 
 @asynccontextmanager
@@ -235,6 +238,26 @@ def pay_claim(db: Db, claim_id: str, payment: Payment) -> dict[str, Any]:
         raise HTTPException(409, "A payment over $1,000 waits for a handler's sign-off")
     database.record_payment(db, claim_id, amount)
     return claim_or_404(db, claim_id)
+
+
+@app.post("/api/claims/{claim_id}/fail", operation_id="fail_claim")
+def fail_claim(db: Db, claim_id: str, failure: Failure) -> dict[str, Any]:
+    """Record a failed claim, requeueing it once and then leaving it for a handler."""
+    found = claim_or_404(db, claim_id)
+    database.add_step(db, claim_id, failure.message)
+    if found["decision"] is not None:
+        return {
+            "outcome": "already_decided",
+            "attempts": found["attempts"],
+            "status": found["status"],
+        }
+    attempts = found["attempts"] + 1
+    if attempts < TRIES_BEFORE_A_HANDLER:
+        outcome, status = "requeued", "waiting"
+    else:
+        outcome, status = "left_for_handler", "needs_handler"
+    database.set_failure(db, claim_id, attempts, status)
+    return {"outcome": outcome, "attempts": attempts, "status": status}
 
 
 @app.post("/api/runs", operation_id="start_run")
