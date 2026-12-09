@@ -355,7 +355,7 @@ tbody tr:hover {
 
 dl {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: max-content 1fr;
   gap: 6px 16px;
   margin: 0;
 }
@@ -366,7 +366,6 @@ dt {
 
 dd {
   margin: 0;
-  overflow-wrap: anywhere;
 }
 
 .item-row {
@@ -702,6 +701,14 @@ select {
   th.num,
   td.num {
     padding-right: 8px;
+  }
+
+  dl {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+
+  dd {
+    overflow-wrap: anywhere;
   }
 
   .masthead {
