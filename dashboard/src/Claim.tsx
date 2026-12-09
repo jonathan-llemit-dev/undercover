@@ -56,7 +56,7 @@ export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
         Back to the queue
       </a>
       <h1>
-        {data.claim.claim_id}{" "}
+        <span className="claim-heading-id">{data.claim.claim_id}</span>{" "}
         <span className={`badge ${data.claim.status}`}>
           {statusLabel(data.claim.status)}
         </span>
