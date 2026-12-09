@@ -8,7 +8,8 @@ from typing import Annotated, Any
 from fastapi import Depends, FastAPI, HTTPException
 
 from backend import db as database
-from backend.models import Decision, Payment, SignOff, Step
+from backend import documents
+from backend.models import Decision, Payment, Read, SignOff, Step
 
 INSTRUCTIONS = database.ROOT / "agent" / "instructions.md"
 
@@ -40,6 +41,23 @@ def claim_or_404(db: sqlite3.Connection, claim_id: str) -> dict[str, Any]:
     found = database.claim(db, claim_id)
     if found is None:
         raise HTTPException(404, f"No claim {claim_id}")
+    return found
+
+
+def document_or_404(document_id: str) -> dict[str, Any]:
+    """Read one document's contents, or stop with a 404."""
+    found = documents.one(document_id)
+    if found is None:
+        raise HTTPException(404, f"No document {document_id}")
+    return found
+
+
+def section_or_404(document_id: str, section: str) -> dict[str, Any]:
+    """Read one section of one document, or stop with a 404."""
+    found = documents.section(document_id, section)
+    if found is None:
+        document_or_404(document_id)
+        raise HTTPException(404, f"No section {section} of {document_id}")
     return found
 
 
@@ -90,11 +108,25 @@ def get_handlers(db: Db) -> list[dict[str, Any]]:
     return database.handlers(db)
 
 
-@app.get("/api/policy-wording", operation_id="get_policy_wording")
-def get_policy_wording() -> dict[str, str]:
-    """Read the policy wording the agent decides from."""
-    wording = database.DATA / "policy_wording.md"
-    return {"text": wording.read_text(encoding="utf-8")}
+@app.get("/api/documents", operation_id="get_documents")
+def get_documents() -> list[dict[str, Any]]:
+    """List the policy wording and the claims manual with their sections."""
+    return documents.contents()
+
+
+@app.get("/api/documents/{document_id}", operation_id="get_document")
+def get_document(document_id: str) -> dict[str, Any]:
+    """List the sections of one document."""
+    return document_or_404(document_id)
+
+
+@app.get(
+    "/api/documents/{document_id}/sections/{section}",
+    operation_id="get_document_section",
+)
+def get_document_section(document_id: str, section: str) -> dict[str, Any]:
+    """Read one section of one document, with its heading and body."""
+    return section_or_404(document_id, section)
 
 
 @app.get("/api/instructions", operation_id="get_instructions")
@@ -110,6 +142,15 @@ def add_claim_step(db: Db, claim_id: str, step: Step) -> dict[str, Any]:
     database.add_step(db, claim_id, step.message)
     if found["status"] == "waiting":
         database.start_claim(db, claim_id)
+    return claim_or_404(db, claim_id)
+
+
+@app.post("/api/claims/{claim_id}/reads", operation_id="record_claim_read")
+def record_claim_read(db: Db, claim_id: str, read: Read) -> dict[str, Any]:
+    """Record that the claim's agent read a section of a document."""
+    claim_or_404(db, claim_id)
+    found = section_or_404(read.document, read.section)
+    database.add_read(db, claim_id, found["document"], found["section"], found["title"])
     return claim_or_404(db, claim_id)
 
 

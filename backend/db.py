@@ -77,10 +77,19 @@ CREATE TABLE IF NOT EXISTS claim_steps (
     at TEXT NOT NULL,
     message TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS claim_reads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    claim_id TEXT NOT NULL,
+    at TEXT NOT NULL,
+    document TEXT NOT NULL,
+    section TEXT NOT NULL,
+    title TEXT NOT NULL
+);
 """
 
 
 DROP_TABLES = """
+DROP TABLE IF EXISTS claim_reads;
 DROP TABLE IF EXISTS claim_steps;
 DROP TABLE IF EXISTS claims;
 DROP TABLE IF EXISTS policies;
@@ -230,6 +239,7 @@ def claim(db: sqlite3.Connection, claim_id: str) -> dict[str, Any] | None:
         return None
     found = _parse_claim(row)
     found["steps"] = steps(db, claim_id)
+    found["reads"] = reads(db, claim_id)
     return found
 
 
@@ -237,6 +247,16 @@ def steps(db: sqlite3.Connection, claim_id: str) -> list[dict[str, Any]]:
     """The steps the agent has recorded on a claim, in order."""
     rows = db.execute(
         "SELECT id AS seq, at, message FROM claim_steps WHERE claim_id = ? ORDER BY id",
+        (claim_id,),
+    ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def reads(db: sqlite3.Connection, claim_id: str) -> list[dict[str, Any]]:
+    """The sections of the documents the agent has read, in the order it read them."""
+    rows = db.execute(
+        "SELECT at, document, section, title FROM claim_reads "
+        "WHERE claim_id = ? ORDER BY id",
         (claim_id,),
     ).fetchall()
     return [dict(row) for row in rows]
@@ -304,6 +324,18 @@ def add_step(db: sqlite3.Connection, claim_id: str, message: str) -> None:
         db.execute(
             "INSERT INTO claim_steps (claim_id, at, message) VALUES (?, ?, ?)",
             (claim_id, now(), message),
+        )
+
+
+def add_read(
+    db: sqlite3.Connection, claim_id: str, document: str, section: str, title: str
+) -> None:
+    """Record that a claim's agent read one section of a document."""
+    with db:
+        db.execute(
+            "INSERT INTO claim_reads (claim_id, at, document, section, title) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (claim_id, now(), document, section, title),
         )
 
 

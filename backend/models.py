@@ -11,6 +11,13 @@ class Step(BaseModel):
     message: str
 
 
+class Read(BaseModel):
+    """One section of a document the agent read while working a claim."""
+
+    document: str
+    section: str
+
+
 class Decision(BaseModel):
     """The agent's decision on a claim."""
 

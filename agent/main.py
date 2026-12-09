@@ -19,6 +19,11 @@ DEEPSEEK_BASE_URL = "https://api.deepseek.com"
 DEFAULT_MODEL = "deepseek-flash"
 REASONING_EFFORT = "medium"
 
+DOCUMENT_NAMES = {
+    "policy_wording": "policy wording",
+    "claims_manual": "claims manual",
+}
+
 
 def client() -> httpx.Client:
     """Return a client for the UnderCover backend."""
@@ -82,11 +87,23 @@ def tools(claim_id: str) -> list[BaseTool]:
         return customer
 
     @tool
-    def get_policy_wording() -> str:
-        """Read the policy wording, which is what a decision follows."""
-        wording = get("/api/policy-wording")["text"]
-        step(claim_id, "Read the policy wording")
-        return wording
+    def list_sections() -> list[dict[str, Any]]:
+        """List the sections of the policy wording and the claims manual."""
+        return get("/api/documents")
+
+    @tool
+    def read_section(document: str, section: str) -> dict[str, Any]:
+        """Read one section of the policy wording or the claims manual."""
+        found = get(f"/api/documents/{document}/sections/{section}")
+        with client() as api:
+            response = api.post(
+                f"/api/claims/{claim_id}/reads",
+                json={"document": document, "section": section},
+            )
+        response.raise_for_status()
+        name = DOCUMENT_NAMES.get(document, document)
+        step(claim_id, f"Read Section {section} of the {name}: {found['title']}")
+        return found
 
     @tool
     def record_decision(
@@ -119,9 +136,10 @@ def tools(claim_id: str) -> list[BaseTool]:
 
     return [
         get_claim,
+        list_sections,
+        read_section,
         get_policy,
         get_customer,
-        get_policy_wording,
         record_decision,
         pay_claim,
     ]

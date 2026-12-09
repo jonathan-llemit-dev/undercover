@@ -48,25 +48,44 @@ def test_get_claim_reads_the_claim_and_logs_a_step(monkeypatch):
 
 def test_get_policy_reads_the_policy(monkeypatch):
     monkeypatch.setattr(main, "client", api)
-    policy = main.tools("CLM-1001")[1].invoke({"policy_id": "POL-2001"})
+    policy = main.tools("CLM-1001")[3].invoke({"policy_id": "POL-2001"})
     assert policy["plan"] == "premium"
 
 
 def test_get_customer_reads_the_history(monkeypatch):
     monkeypatch.setattr(main, "client", api)
-    customer = main.tools("CLM-1001")[2].invoke({"customer_id": "CUS-3001"})
+    customer = main.tools("CLM-1001")[4].invoke({"customer_id": "CUS-3001"})
     assert customer["name"] == "Maya Patel"
 
 
-def test_get_policy_wording_reads_the_wording(monkeypatch):
+def test_list_sections_reads_the_contents_without_recording_a_read(monkeypatch):
     monkeypatch.setattr(main, "client", api)
-    wording = main.tools("CLM-1001")[3].invoke({})
-    assert wording.startswith("# UnderCover Travel Insurance: Policy Wording")
+    contents = main.tools("CLM-1001")[1].invoke({})
+    assert [document["id"] for document in contents] == [
+        "policy_wording",
+        "claims_manual",
+    ]
+    assert client.get("/api/claims/CLM-1001").json()["reads"] == []
+
+
+def test_read_section_reads_one_section_and_records_it(monkeypatch):
+    monkeypatch.setattr(main, "client", api)
+    section = main.tools("CLM-1001")[2].invoke(
+        {"document": "claims_manual", "section": "9"}
+    )
+    assert "third claim within any 12 month period" in section["text"]
+    claim = client.get("/api/claims/CLM-1001").json()
+    assert [(read["document"], read["section"]) for read in claim["reads"]] == [
+        ("claims_manual", "9")
+    ]
+    assert claim["steps"][-1]["message"] == (
+        "Read Section 9 of the claims manual: Repeat claims"
+    )
 
 
 def test_record_decision_decides_the_claim(monkeypatch):
     monkeypatch.setattr(main, "client", api)
-    claim = main.tools("CLM-1001")[4].invoke(
+    claim = main.tools("CLM-1001")[5].invoke(
         {
             "decision": "approve",
             "payout": 420,
@@ -186,7 +205,7 @@ def test_the_module_runs_the_command_line(monkeypatch, capsys):
 def test_pay_claim_pays_an_approval_under_the_limit(monkeypatch):
     monkeypatch.setattr(main, "client", api)
     tools = main.tools("CLM-1020")
-    tools[4].invoke(
+    tools[5].invoke(
         {
             "decision": "approve",
             "payout": 240,
@@ -194,7 +213,7 @@ def test_pay_claim_pays_an_approval_under_the_limit(monkeypatch):
             "policy_section": "Section 5",
         }
     )
-    assert tools[5].invoke({"amount": 240}) == {"paid": True}
+    assert tools[6].invoke({"amount": 240}) == {"paid": True}
     claim = client.get("/api/claims/CLM-1020").json()
     assert claim["payment_status"] == "paid"
     assert claim["steps"][-1]["message"] == "Paid $240.00"
@@ -203,7 +222,7 @@ def test_pay_claim_pays_an_approval_under_the_limit(monkeypatch):
 def test_pay_claim_reports_a_refusal_over_the_limit(monkeypatch):
     monkeypatch.setattr(main, "client", api)
     tools = main.tools("CLM-1002")
-    tools[4].invoke(
+    tools[5].invoke(
         {
             "decision": "approve",
             "payout": 1150,
@@ -211,7 +230,7 @@ def test_pay_claim_reports_a_refusal_over_the_limit(monkeypatch):
             "policy_section": "Section 5",
         }
     )
-    refusal = tools[5].invoke({"amount": 1150})
+    refusal = tools[6].invoke({"amount": 1150})
     assert refusal == {
         "paid": False,
         "reason": "A payment over $1,000 waits for a handler's sign-off",

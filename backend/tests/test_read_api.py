@@ -88,12 +88,59 @@ def test_handlers_are_listed():
     assert handlers[0]["name"] == "Dana Whitfield"
 
 
-def test_policy_wording_is_served():
-    response = client.get("/api/policy-wording")
+def test_policy_wording_and_manual_are_listed_as_documents():
+    response = client.get("/api/documents")
     assert response.status_code == 200
-    assert response.json()["text"].startswith(
-        "# UnderCover Travel Insurance: Policy Wording"
-    )
+    contents = response.json()
+    assert [document["id"] for document in contents] == [
+        "policy_wording",
+        "claims_manual",
+    ]
+    assert [len(document["sections"]) for document in contents] == [12, 14]
+    assert contents[0]["sections"][2] == {"section": "3", "title": "Trip Delay"}
+    assert contents[1]["sections"][8] == {"section": "9", "title": "Repeat claims"}
+
+
+def test_one_document_is_listed_on_its_own():
+    response = client.get("/api/documents/claims_manual")
+    assert response.status_code == 200
+    manual = response.json()
+    assert manual["id"] == "claims_manual"
+    assert manual["title"] == "Claims manual"
+    assert len(manual["sections"]) == 14
+
+
+def test_a_section_of_the_manual_is_read_on_its_own():
+    response = client.get("/api/documents/claims_manual/sections/10")
+    assert response.status_code == 200
+    section = response.json()
+    assert section["document"] == "claims_manual"
+    assert section["section"] == "10"
+    assert section["title"] == "Meals without receipts"
+    assert section["text"].startswith("## 10. Meals without receipts")
+    assert "$35 per traveler" in section["text"]
+
+
+def test_a_section_of_the_wording_stops_at_the_next_heading():
+    section = client.get("/api/documents/policy_wording/sections/3").json()
+    assert section["text"].startswith("## 3. Trip Delay")
+    assert "## 4. " not in section["text"]
+
+
+def test_an_unknown_document_is_a_404():
+    response = client.get("/api/documents/claims_manual_v2")
+    assert response.status_code == 404
+    assert response.json() == {"detail": "No document claims_manual_v2"}
+
+
+def test_an_unknown_section_is_a_404():
+    response = client.get("/api/documents/claims_manual/sections/99")
+    assert response.status_code == 404
+    assert response.json() == {"detail": "No section 99 of claims_manual"}
+
+
+def test_a_claim_starts_with_no_reads():
+    assert client.get("/api/claims/CLM-1001").json()["reads"] == []
 
 
 def test_the_read_operations_are_listed():
@@ -110,5 +157,7 @@ def test_the_read_operations_are_listed():
         "get_policy",
         "get_customer",
         "get_handlers",
-        "get_policy_wording",
+        "get_documents",
+        "get_document",
+        "get_document_section",
     } <= operations

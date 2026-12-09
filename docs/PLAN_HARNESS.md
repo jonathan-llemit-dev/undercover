@@ -62,6 +62,7 @@ The operations:
 | Operation | Returns |
 |---|---|
 | `GET /api/documents` | `[{id, title, sections: [{section, title}]}]` for `policy_wording` and `claims_manual` |
+| `GET /api/documents/{document_id}` | one document's `{id, title, sections}`, so an unknown document gets its own 404 |
 | `GET /api/documents/{document_id}/sections/{section}` | `{document, section, title, text}`, the text being that section's heading and body and nothing else |
 | `POST /api/claims/{claim_id}/reads` | the claim, with `{document, section}` added to its `reads` |
 
@@ -73,18 +74,18 @@ Why this way. A handler opens the wording and the manual, finds the section that
 
 Success criteria:
 
-- [ ] `GET /api/documents` returns two documents: `policy_wording` with 12 sections and `claims_manual` with 14.
-- [ ] The wording's section `3` is titled `Trip Delay`, and the manual's section `9` is titled `Repeat claims`.
-- [ ] `GET /api/documents/claims_manual/sections/10` returns text starting `## 10. Meals without receipts` and containing `$35 per traveler`.
-- [ ] `GET /api/documents/policy_wording/sections/3` starts `## 3. Trip Delay` and does not contain the heading of section 4.
-- [ ] `GET /api/documents/claims_manual_v2` returns 404 and `{"detail": "No document claims_manual_v2"}`.
-- [ ] `GET /api/documents/claims_manual/sections/99` returns 404 and `{"detail": "No section 99 of claims_manual"}`.
-- [ ] `GET /api/claims/CLM-1001` returns `reads: []` for a fresh claim.
-- [ ] `POST /api/claims/CLM-1001/reads` with `{"document": "claims_manual", "section": "9"}` adds one read, titled `Repeat claims`, with a time.
-- [ ] A read of a section that does not exist is a 404 and records nothing.
-- [ ] `/openapi.json` lists the three operations with an `operationId`, a one-line description and no optional inputs.
-- [ ] `GET /api/policy-wording` is gone from the openapi document, and nothing in `dashboard/` or `agent/` calls it.
-- [ ] `uv run pytest` passes with at least 80% coverage.
+- [x] `GET /api/documents` returns two documents: `policy_wording` with 12 sections and `claims_manual` with 14.
+- [x] The wording's section `3` is titled `Trip Delay`, and the manual's section `9` is titled `Repeat claims`.
+- [x] `GET /api/documents/claims_manual/sections/10` returns text starting `## 10. Meals without receipts` and containing `$35 per traveler`.
+- [x] `GET /api/documents/policy_wording/sections/3` starts `## 3. Trip Delay` and does not contain the heading of section 4.
+- [x] `GET /api/documents/claims_manual_v2` returns 404 and `{"detail": "No document claims_manual_v2"}`.
+- [x] `GET /api/documents/claims_manual/sections/99` returns 404 and `{"detail": "No section 99 of claims_manual"}`.
+- [x] `GET /api/claims/CLM-1001` returns `reads: []` for a fresh claim.
+- [x] `POST /api/claims/CLM-1001/reads` with `{"document": "claims_manual", "section": "9"}` adds one read, titled `Repeat claims`, with a time.
+- [x] A read of a section that does not exist is a 404 and records nothing.
+- [x] `/openapi.json` lists the four operations with an `operationId`, a one-line description and no optional inputs.
+- [x] `GET /api/policy-wording` is gone from the openapi document, and nothing in `dashboard/` or `agent/` calls it.
+- [x] `uv run pytest` passes with at least 80% coverage.
 
 ## Phase 2: a run, its to-do list and its cap
 

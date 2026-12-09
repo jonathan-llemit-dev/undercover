@@ -195,12 +195,74 @@ def test_signing_off_for_an_unknown_handler_is_a_404():
     assert response.status_code == 404
 
 
+def test_a_read_is_recorded_on_the_claim():
+    response = client.post(
+        "/api/claims/CLM-1001/reads",
+        json={"document": "claims_manual", "section": "9"},
+    )
+    assert response.status_code == 200
+    claim = response.json()
+    assert len(claim["reads"]) == 1
+    read = claim["reads"][0]
+    assert read["document"] == "claims_manual"
+    assert read["section"] == "9"
+    assert read["title"] == "Repeat claims"
+    assert read["at"] is not None
+    assert claim["status"] == "waiting"
+
+
+def test_reads_keep_the_order_they_were_read_in():
+    for document, section in (
+        ("policy_wording", "3"),
+        ("claims_manual", "9"),
+        ("claims_manual", "10"),
+    ):
+        client.post(
+            "/api/claims/CLM-1001/reads",
+            json={"document": document, "section": section},
+        )
+    reads = client.get("/api/claims/CLM-1001").json()["reads"]
+    assert [(read["document"], read["section"]) for read in reads] == [
+        ("policy_wording", "3"),
+        ("claims_manual", "9"),
+        ("claims_manual", "10"),
+    ]
+
+
+def test_a_read_of_a_section_that_does_not_exist_is_a_404():
+    response = client.post(
+        "/api/claims/CLM-1001/reads",
+        json={"document": "claims_manual", "section": "99"},
+    )
+    assert response.status_code == 404
+    assert response.json() == {"detail": "No section 99 of claims_manual"}
+    assert client.get("/api/claims/CLM-1001").json()["reads"] == []
+
+
+def test_a_read_of_an_unknown_document_is_a_404():
+    response = client.post(
+        "/api/claims/CLM-1001/reads",
+        json={"document": "claims_manual_v2", "section": "9"},
+    )
+    assert response.status_code == 404
+    assert response.json() == {"detail": "No document claims_manual_v2"}
+
+
+def test_a_read_on_an_unknown_claim_is_a_404():
+    response = client.post(
+        "/api/claims/CLM-9999/reads",
+        json={"document": "claims_manual", "section": "9"},
+    )
+    assert response.status_code == 404
+    assert response.json() == {"detail": "No claim CLM-9999"}
+
+
 def test_every_operation_has_an_id_a_docstring_and_no_optional_input():
     paths = app.openapi()["paths"]
     operations = [
         operation for methods in paths.values() for operation in methods.values()
     ]
-    assert len(operations) == 12
+    assert len(operations) == 15
     for operation in operations:
         assert operation["operationId"]
         assert operation["description"].endswith(".")
