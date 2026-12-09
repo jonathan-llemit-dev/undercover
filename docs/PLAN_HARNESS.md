@@ -267,13 +267,13 @@ What it builds. Nothing new. It brings the documents up to date, runs the harnes
 
 Success criteria:
 
-- [ ] `docs/SPEC.md`, `docs/TECH_STACK.md` and `docs/STATUS.md` describe the product as it now is, with no claim that the manual is out of scope.
-- [ ] `uv run -m backend.seed` prints `Seeded 25 claims, 50 policies, 49 customers and 3 handlers.`
-- [ ] `uv run -m agent --cap 5` on the default model works five claims and prints `Worked 5 claims.` with the run's summary.
-- [ ] Afterwards 20 claims are `waiting`, five are not, and none is `in_progress`; no claim is decided twice and no payment is made twice.
-- [ ] The dashboard shows the run's to-do list completed and its summary, and each of the five worked claims shows the sections the agent read.
-- [ ] `npm run check` is green: ruff, pyright, pytest with 80% coverage, Prettier, ESLint, `tsc`, vitest with 80% coverage, and Playwright.
-- [ ] Each phase is committed as it is met, with `npm run check` green in the hook, the plan's boxes are ticked as they are met, and nothing is pushed.
+- [x] `docs/SPEC.md`, `docs/TECH_STACK.md` and `docs/STATUS.md` describe the product as it now is, with no claim that the manual is out of scope.
+- [x] `uv run -m backend.seed` prints `Seeded 25 claims, 50 policies, 49 customers and 3 handlers.`
+- [x] `uv run -m agent --cap 5` on the default model works five claims and prints `Worked 5 claims.` with the run's summary.
+- [x] Afterwards 20 claims are `waiting`, five are not, and none is `in_progress`; no claim is decided twice and no payment is made twice.
+- [x] The dashboard shows the run's to-do list completed and its summary, and each of the five worked claims shows the sections the agent read.
+- [x] `npm run check` is green: ruff, pyright, pytest with 80% coverage, Prettier, ESLint, `tsc`, vitest with 80% coverage, and Playwright.
+- [x] Each phase is committed as it is met, with `npm run check` green in the hook, the plan's boxes are ticked as they are met, and nothing is pushed.
 
 ## What this build does not do
 
