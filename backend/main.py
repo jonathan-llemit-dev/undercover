@@ -22,7 +22,7 @@ from backend.models import (
     Todos,
 )
 
-INSTRUCTIONS = database.ROOT / "agent"
+AGENT_DIR = database.ROOT / "agent"
 
 TRIES_BEFORE_A_HANDLER = 2
 
@@ -161,8 +161,8 @@ def get_document_section(document_id: str, section: str) -> dict[str, Any]:
 def get_instructions() -> dict[str, str]:
     """Read both sets of the agent's instructions, as the agents are given them."""
     return {
-        "queue": (INSTRUCTIONS / "queue_instructions.md").read_text(encoding="utf-8"),
-        "claim": (INSTRUCTIONS / "claim_instructions.md").read_text(encoding="utf-8"),
+        "queue": (AGENT_DIR / "queue_instructions.md").read_text(encoding="utf-8"),
+        "claim": (AGENT_DIR / "claim_instructions.md").read_text(encoding="utf-8"),
     }
 
 
