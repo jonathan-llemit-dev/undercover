@@ -3,12 +3,11 @@
 from typing import Any
 from uuid import uuid4
 
-from langchain.agents import create_agent
 from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import BaseTool, tool
 
 from agent import api
-from agent.middleware import RetryModel, RetryTools
+from agent.harness import build_agent
 
 DOCUMENT_NAMES = {
     "policy_wording": "policy wording",
@@ -102,12 +101,7 @@ def tools(claim_id: str) -> list[BaseTool]:
 
 def run_claim(claim_id: str, thread_id: str, llm: BaseChatModel | None = None) -> str:
     """Work one claim from a clean start and return the agent's last reply."""
-    agent = create_agent(
-        llm or api.model(),
-        tools=tools(claim_id),
-        system_prompt=api.instructions()["claim"],
-        middleware=[RetryModel(), RetryTools()],
-    )
+    agent = build_agent(tools(claim_id), api.instructions()["claim"], llm)
     result = agent.invoke(
         {"messages": [{"role": "user", "content": f"Decide claim {claim_id}."}]},
         config={"configurable": {"thread_id": thread_id}},

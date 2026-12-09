@@ -4,14 +4,13 @@ from dataclasses import dataclass
 from typing import Any, Literal
 from uuid import uuid4
 
-from langchain.agents import create_agent
 from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import BaseTool, tool
 from pydantic import BaseModel
 
 from agent import api
 from agent.claim import fresh_thread, run_claim
-from agent.middleware import RetryModel, RetryTools
+from agent.harness import build_agent
 
 
 class TodoItem(BaseModel):
@@ -94,12 +93,7 @@ def run(cap: int, llm: BaseChatModel | None = None) -> Worked:
     """Work a run of the queue, capped at a number of claims."""
     run_id = api.post("/api/runs", {"cap": cap})["run_id"]
     lines: list[str] = []
-    agent = create_agent(
-        llm or api.model(),
-        tools=tools(run_id, lines, llm),
-        system_prompt=api.instructions()["queue"],
-        middleware=[RetryModel(), RetryTools()],
-    )
+    agent = build_agent(tools(run_id, lines, llm), api.instructions()["queue"], llm)
     agent.invoke(
         {"messages": [{"role": "user", "content": "Work the queue."}]},
         config={"configurable": {"thread_id": f"run-{run_id}-{uuid4().hex}"}},
