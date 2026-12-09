@@ -30,6 +30,10 @@ function Counts({ claims }: Readonly<{ claims: QueueClaim[] }>) {
 }
 
 function RunPanel({ run }: Readonly<{ run: Run | null }>) {
+  const worked = run?.claims.length ?? 0;
+  const cap = run?.cap ?? 0;
+  const percent = cap > 0 ? Math.min(100, Math.round((worked / cap) * 100)) : 0;
+
   return (
     <div className="panel">
       <h2>This run</h2>
@@ -41,6 +45,9 @@ function RunPanel({ run }: Readonly<{ run: Run | null }>) {
           <p className="run-fact">
             {run.claims.length} of {run.cap} worked
           </p>
+          <div className="progress" aria-hidden="true">
+            <span style={{ width: `${String(percent)}%` }} />
+          </div>
           {run.todos.length === 0 ? (
             <p className="muted">No to-dos yet.</p>
           ) : (
@@ -76,7 +83,7 @@ function QueueRow({ claim }: Readonly<{ claim: QueueClaim }>) {
       </td>
       <td>{claim.customer_name}</td>
       <td>{typeLabel(claim.claim_type)}</td>
-      <td className="amount">{money(claim.amount_claimed)}</td>
+      <td className="amount num">{money(claim.amount_claimed)}</td>
       <td className="muted">{day(claim.submitted_on)}</td>
       <td>
         <span className={`badge ${claim.status}`}>
@@ -95,7 +102,11 @@ export function QueuePage() {
   const { data, error } = usePoll(load);
 
   if (error !== null) {
-    return <p className="notice">{error}</p>;
+    return (
+      <p className="notice" role="alert">
+        {error}
+      </p>
+    );
   }
   if (data === null) {
     return <p className="muted">Loading the queue</p>;
@@ -111,23 +122,34 @@ export function QueuePage() {
       <Counts claims={data.claims} />
       <RunPanel run={data.run} />
       <div className="panel">
-        <table>
-          <thead>
-            <tr>
-              <th>Claim</th>
-              <th>Customer</th>
-              <th>Type</th>
-              <th>Claimed</th>
-              <th>Submitted</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.claims.map((claim) => (
-              <QueueRow claim={claim} key={claim.claim_id} />
-            ))}
-          </tbody>
-        </table>
+        <div className="table-scroll" role="region" aria-label="Claims">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Claim</th>
+                <th scope="col">Customer</th>
+                <th scope="col">Type</th>
+                <th scope="col" className="num">
+                  Claimed
+                </th>
+                <th scope="col">Submitted</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.claims.map((claim) => (
+                <QueueRow claim={claim} key={claim.claim_id} />
+              ))}
+              {data.claims.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="muted">
+                    No claims in the queue.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </>
   );

@@ -40,7 +40,11 @@ export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
   const { data, error, refresh } = usePoll(load);
 
   if (error !== null) {
-    return <p className="notice">{error}</p>;
+    return (
+      <p className="notice" role="alert">
+        {error}
+      </p>
+    );
   }
   if (data === null) {
     return <p className="muted">Loading the claim</p>;
@@ -63,11 +67,11 @@ export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
         {day(data.claim.submitted_on)}
       </p>
       <div className="grid">
-        <div>
+        <div className="claim-column">
           <ClaimDetail claim={data.claim} />
           <StepsPanel claim={data.claim} />
         </div>
-        <div>
+        <div className="side-column">
           <DecisionPanel
             claim={data.claim}
             handlers={data.handlers}
@@ -84,7 +88,7 @@ export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
 
 function ClaimDetail({ claim }: Readonly<{ claim: Claim }>) {
   return (
-    <div className="panel">
+    <div className="panel claim-panel">
       <h2>The claim</h2>
       <p className="story">{claim.story}</p>
       <dl>
@@ -129,18 +133,29 @@ function DecisionPanel({
   onChanged: () => void;
 }>) {
   return (
-    <div className="panel">
+    <div className="panel decision-panel">
       <h2>The agent's decision</h2>
       {claim.decision === null ? (
         <p className="muted">The agent has not decided this claim yet.</p>
       ) : (
         <>
-          <p>
-            <strong>{typeLabel(claim.decision)}</strong> · payout{" "}
-            <span className="amount">{money(claim.payout)}</span>
-          </p>
-          <p className="muted">{claim.policy_section}</p>
-          <p>{claim.rationale}</p>
+          <div className={`verdict ${claim.decision}`}>
+            <span className="verdict-word">{typeLabel(claim.decision)}</span>
+            {claim.decision === "approve" ? (
+              <span className="verdict-sum">
+                <span className="verdict-label">Payout</span>
+                <span className="verdict-amount">{money(claim.payout)}</span>
+              </span>
+            ) : (
+              <span className="verdict-label">No payout</span>
+            )}
+          </div>
+          {claim.policy_section !== null && (
+            <p className="policy-section">{claim.policy_section}</p>
+          )}
+          {claim.rationale !== null && (
+            <p className="rationale">{claim.rationale}</p>
+          )}
         </>
       )}
       <Payment state={claim} handlers={handlers} onChanged={onChanged} />
@@ -162,7 +177,11 @@ function Payment({
   const [problem, setProblem] = useState<string | null>(null);
 
   if (state.payment_status === "paid") {
-    return <p className="paid">Paid {money(state.paid_amount)}</p>;
+    return (
+      <p className="paid" role="status">
+        Paid {money(state.paid_amount)}
+      </p>
+    );
   }
   if (state.payment_status === "none") {
     return <p className="muted">No payment to make.</p>;
@@ -231,7 +250,11 @@ function Payment({
           </button>
         </div>
       )}
-      {problem !== null && <p className="notice">{problem}</p>}
+      {problem !== null && (
+        <p className="notice" role="alert">
+          {problem}
+        </p>
+      )}
     </>
   );
 }
@@ -242,7 +265,7 @@ function readLabel(read: SectionRead): string {
 
 function ReadsPanel({ claim }: Readonly<{ claim: Claim }>) {
   return (
-    <div className="panel">
+    <div className="panel reads-panel">
       <h2>What the agent read</h2>
       {claim.reads.length === 0 ? (
         <p className="muted">The agent has not read anything yet.</p>
@@ -263,7 +286,7 @@ function ReadsPanel({ claim }: Readonly<{ claim: Claim }>) {
 
 function PolicyPanel({ policy }: Readonly<{ policy: Policy }>) {
   return (
-    <div className="panel">
+    <div className="panel policy-panel">
       <h2>Policy</h2>
       <dl>
         <dt>Plan</dt>
@@ -292,7 +315,7 @@ function PolicyPanel({ policy }: Readonly<{ policy: Policy }>) {
 
 function CustomerPanel({ customer }: Readonly<{ customer: Customer }>) {
   return (
-    <div className="panel">
+    <div className="panel customer-panel">
       <h2>Customer</h2>
       <dl>
         <dt>Name</dt>
@@ -325,7 +348,7 @@ function CustomerPanel({ customer }: Readonly<{ customer: Customer }>) {
 
 function StepsPanel({ claim }: Readonly<{ claim: Claim }>) {
   return (
-    <div className="panel">
+    <div className="panel steps-panel">
       <h2>What the agent did</h2>
       {claim.steps.length === 0 ? (
         <p className="muted">The agent has not worked this claim yet.</p>
