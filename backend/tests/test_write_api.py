@@ -262,7 +262,7 @@ def test_every_operation_has_an_id_a_docstring_and_no_optional_input():
     operations = [
         operation for methods in paths.values() for operation in methods.values()
     ]
-    assert len(operations) == 15
+    assert len(operations) == 22
     for operation in operations:
         assert operation["operationId"]
         assert operation["description"].endswith(".")

@@ -111,21 +111,21 @@ Why this way. The queue page has to show the plan while it is being made, so the
 
 Success criteria:
 
-- [ ] `GET /api/run` returns `null` on a seeded database.
-- [ ] `POST /api/runs` with `{"cap": 5}` returns `RUN-1` with `cap` 5, a start time, no finish time, no summary, an empty to-do list and no claims.
-- [ ] `GET /api/run` returns that run, and `GET /api/runs/RUN-1` returns it too; `GET /api/runs/RUN-99` is a 404.
-- [ ] `POST /api/runs` with `{"cap": 0}` is a 422.
-- [ ] `PUT /api/runs/RUN-1/todos` stores three items with statuses `todo`, `in_progress` and `done`, in the order given.
-- [ ] A second `PUT` with one item replaces the list rather than adding to it.
-- [ ] A to-do status of `finished` is a 422, and so is a claim id of `CLM-9999` (404).
-- [ ] `POST /api/runs/RUN-1/claims` with `{"claim_id": "CLM-1001"}` leaves the claim `in_progress` and the run holding one claim.
-- [ ] `GET /api/queue` still lists 25 claims, and `CLM-1001` reads `in_progress`.
-- [ ] Five claims on a cap of 5 is allowed; the sixth is a 409 and `{"detail": "This run is capped at 5 claims"}`, and that claim stays `waiting`.
-- [ ] Taking `CLM-1001` again is allowed and the run still holds five claims.
-- [ ] `POST /api/runs/RUN-1/claims` with a decided claim is a 409 and `{"detail": "Claim CLM-1002 is not waiting"}`.
-- [ ] `GET /api/runs/RUN-1/waiting` lists the waiting claims the run has not taken, and `slots_left` falls from 5 to 2 after three claims.
-- [ ] `POST /api/runs/RUN-1/finish` with a summary sets the finish time and the summary; finishing twice is a 409.
-- [ ] `uv run pytest` passes with at least 80% coverage, and every rule above has a test.
+- [x] `GET /api/run` returns `null` on a seeded database.
+- [x] `POST /api/runs` with `{"cap": 5}` returns `RUN-1` with `cap` 5, a start time, no finish time, no summary, an empty to-do list and no claims.
+- [x] `GET /api/run` returns that run, and `GET /api/runs/RUN-1` returns it too; `GET /api/runs/RUN-99` is a 404.
+- [x] `POST /api/runs` with `{"cap": 0}` is a 422.
+- [x] `PUT /api/runs/RUN-1/todos` stores three items with statuses `todo`, `in_progress` and `done`, in the order given.
+- [x] A second `PUT` with one item replaces the list rather than adding to it.
+- [x] A to-do status of `finished` is a 422, and so is a claim id of `CLM-9999` (404).
+- [x] `POST /api/runs/RUN-1/claims` with `{"claim_id": "CLM-1001"}` leaves the claim `in_progress` and the run holding one claim.
+- [x] `GET /api/queue` still lists 25 claims, and `CLM-1001` reads `in_progress`.
+- [x] Five claims on a cap of 5 is allowed; the sixth is a 409 and `{"detail": "This run is capped at 5 claims"}`, and that claim stays `waiting`.
+- [x] Taking `CLM-1001` again is allowed and the run still holds five claims.
+- [x] `POST /api/runs/RUN-1/claims` with a decided claim is a 409 and `{"detail": "Claim CLM-1002 is not waiting"}`.
+- [x] `GET /api/runs/RUN-1/waiting` lists the waiting claims the run has not taken, and `slots_left` falls from 5 to 2 after three claims.
+- [x] `POST /api/runs/RUN-1/finish` with a summary sets the finish time and the summary; finishing twice is a 409.
+- [x] `uv run pytest` passes with at least 80% coverage, and every rule above has a test.
 
 ## Phase 3: failures put right
 

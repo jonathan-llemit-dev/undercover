@@ -85,10 +85,31 @@ CREATE TABLE IF NOT EXISTS claim_reads (
     section TEXT NOT NULL,
     title TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS runs (
+    run_id TEXT PRIMARY KEY,
+    cap INTEGER NOT NULL,
+    started_at TEXT NOT NULL,
+    finished_at TEXT,
+    summary TEXT
+);
+CREATE TABLE IF NOT EXISTS run_todos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    status TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS run_claims (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id TEXT NOT NULL,
+    claim_id TEXT NOT NULL
+);
 """
 
 
 DROP_TABLES = """
+DROP TABLE IF EXISTS run_claims;
+DROP TABLE IF EXISTS run_todos;
+DROP TABLE IF EXISTS runs;
 DROP TABLE IF EXISTS claim_reads;
 DROP TABLE IF EXISTS claim_steps;
 DROP TABLE IF EXISTS claims;
@@ -390,4 +411,88 @@ def record_payment(db: sqlite3.Connection, claim_id: str, amount: float) -> None
             "UPDATE claims SET payment_status = 'paid', paid_amount = ? "
             "WHERE claim_id = ?",
             (amount, claim_id),
+        )
+
+
+def start_run(db: sqlite3.Connection, cap: int) -> str:
+    """Start a run capped at a number of claims, and return its id."""
+    with db:
+        number = db.execute("SELECT COUNT(*) FROM runs").fetchone()[0] + 1
+        run_id = f"RUN-{number}"
+        db.execute(
+            "INSERT INTO runs (run_id, cap, started_at) VALUES (?, ?, ?)",
+            (run_id, cap, now()),
+        )
+    return run_id
+
+
+def run(db: sqlite3.Connection, run_id: str) -> dict[str, Any] | None:
+    """One run with its to-dos and the claims it has taken on."""
+    row = db.execute("SELECT * FROM runs WHERE run_id = ?", (run_id,)).fetchone()
+    if row is None:
+        return None
+    found = dict(row)
+    found["todos"] = [
+        dict(todo)
+        for todo in db.execute(
+            "SELECT title, status FROM run_todos WHERE run_id = ? ORDER BY id",
+            (run_id,),
+        ).fetchall()
+    ]
+    found["claims"] = [
+        taken["claim_id"]
+        for taken in db.execute(
+            "SELECT claim_id FROM run_claims WHERE run_id = ? ORDER BY id",
+            (run_id,),
+        ).fetchall()
+    ]
+    return found
+
+
+def current_run(db: sqlite3.Connection) -> dict[str, Any] | None:
+    """The most recent run, or None when there has not been one."""
+    row = db.execute("SELECT run_id FROM runs ORDER BY rowid DESC LIMIT 1").fetchone()
+    return None if row is None else run(db, row["run_id"])
+
+
+def set_todos(db: sqlite3.Connection, run_id: str, todos: list[dict[str, Any]]) -> None:
+    """Replace a run's to-do list with the one the agent now holds."""
+    with db:
+        db.execute("DELETE FROM run_todos WHERE run_id = ?", (run_id,))
+        db.executemany(
+            "INSERT INTO run_todos (run_id, title, status) VALUES (?, ?, ?)",
+            [(run_id, todo["title"], todo["status"]) for todo in todos],
+        )
+
+
+def take_claim(db: sqlite3.Connection, run_id: str, claim_id: str) -> None:
+    """Record that a run has taken on a claim."""
+    with db:
+        db.execute(
+            "INSERT INTO run_claims (run_id, claim_id) VALUES (?, ?)",
+            (run_id, claim_id),
+        )
+
+
+def waiting_claims(db: sqlite3.Connection, run_id: str) -> list[dict[str, Any]]:
+    """The waiting claims the run has not taken, in queue order."""
+    rows = db.execute(
+        "SELECT claims.claim_id, claims.customer_id, customers.name AS customer_name, "
+        "claims.claim_type, claims.submitted_on, claims.summary, "
+        "claims.amount_claimed, claims.status "
+        "FROM claims JOIN customers ON claims.customer_id = customers.customer_id "
+        "WHERE claims.status = 'waiting' AND claims.claim_id NOT IN "
+        "(SELECT claim_id FROM run_claims WHERE run_id = ?) "
+        "ORDER BY claims.claim_id",
+        (run_id,),
+    ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def finish_run(db: sqlite3.Connection, run_id: str, summary: str) -> None:
+    """Record a run's summary and the time it finished."""
+    with db:
+        db.execute(
+            "UPDATE runs SET finished_at = ?, summary = ? WHERE run_id = ?",
+            (now(), summary, run_id),
         )

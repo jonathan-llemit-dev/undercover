@@ -9,7 +9,17 @@ from fastapi import Depends, FastAPI, HTTPException
 
 from backend import db as database
 from backend import documents
-from backend.models import Decision, Payment, Read, SignOff, Step
+from backend.models import (
+    Decision,
+    Payment,
+    Read,
+    RunClaim,
+    RunStart,
+    SignOff,
+    Step,
+    Summary,
+    Todos,
+)
 
 INSTRUCTIONS = database.ROOT / "agent" / "instructions.md"
 
@@ -64,6 +74,21 @@ def section_or_404(document_id: str, section: str) -> dict[str, Any]:
 def money(amount: float) -> str:
     """An amount as UnderCover writes it."""
     return f"${amount:,.2f}"
+
+
+def with_waiting(db: sqlite3.Connection, found: dict[str, Any]) -> dict[str, Any]:
+    """Add the claims still waiting for a run, and the slots it has left."""
+    found["waiting"] = database.waiting_claims(db, found["run_id"])
+    found["slots_left"] = max(0, found["cap"] - len(found["claims"]))
+    return found
+
+
+def run_or_404(db: sqlite3.Connection, run_id: str) -> dict[str, Any]:
+    """Read one run, or stop with a 404 when there is no such run."""
+    found = database.run(db, run_id)
+    if found is None:
+        raise HTTPException(404, f"No run {run_id}")
+    return with_waiting(db, found)
 
 
 @app.get("/api/health", operation_id="health")
@@ -210,3 +235,69 @@ def pay_claim(db: Db, claim_id: str, payment: Payment) -> dict[str, Any]:
         raise HTTPException(409, "A payment over $1,000 waits for a handler's sign-off")
     database.record_payment(db, claim_id, amount)
     return claim_or_404(db, claim_id)
+
+
+@app.post("/api/runs", operation_id="start_run")
+def start_run(db: Db, start: RunStart) -> dict[str, Any]:
+    """Start a run capped at a number of claims."""
+    return run_or_404(db, database.start_run(db, start.cap))
+
+
+@app.get("/api/run", operation_id="get_current_run")
+def get_current_run(db: Db) -> dict[str, Any] | None:
+    """Read the most recent run, or null when there has not been one."""
+    found = database.current_run(db)
+    return None if found is None else with_waiting(db, found)
+
+
+@app.get("/api/runs/{run_id}", operation_id="get_run")
+def get_run(db: Db, run_id: str) -> dict[str, Any]:
+    """Read one run with its to-dos and the claims it has taken on."""
+    return run_or_404(db, run_id)
+
+
+@app.put("/api/runs/{run_id}/todos", operation_id="set_run_todos")
+def set_run_todos(db: Db, run_id: str, todos: Todos) -> dict[str, Any]:
+    """Replace a run's to-do list with the list the agent now holds."""
+    run_or_404(db, run_id)
+    database.set_todos(db, run_id, [todo.model_dump() for todo in todos.todos])
+    return run_or_404(db, run_id)
+
+
+@app.post("/api/runs/{run_id}/claims", operation_id="take_run_claim")
+def take_run_claim(db: Db, run_id: str, claim: RunClaim) -> dict[str, Any]:
+    """Take a claim for a run, holding the run to its cap."""
+    found = run_or_404(db, run_id)
+    if found["finished_at"] is not None:
+        raise HTTPException(409, f"Run {run_id} is finished")
+    held = claim.claim_id in found["claims"]
+    taken = claim_or_404(db, claim.claim_id)
+    allowed = ("waiting", "in_progress") if held else ("waiting",)
+    if taken["status"] not in allowed:
+        raise HTTPException(409, f"Claim {claim.claim_id} is not waiting")
+    if not held and len(found["claims"]) >= found["cap"]:
+        raise HTTPException(409, f"This run is capped at {found['cap']} claims")
+    if not held:
+        database.take_claim(db, run_id, claim.claim_id)
+    if taken["status"] == "waiting":
+        database.start_claim(db, claim.claim_id)
+    return run_or_404(db, run_id)
+
+
+@app.get("/api/runs/{run_id}/waiting", operation_id="get_run_waiting")
+def get_run_waiting(db: Db, run_id: str) -> dict[str, Any]:
+    """List the waiting claims a run has not taken, and the slots it has left."""
+    found = run_or_404(db, run_id)
+    return {"claims": found["waiting"], "slots_left": found["slots_left"]}
+
+
+@app.post("/api/runs/{run_id}/finish", operation_id="finish_run")
+def finish_run(db: Db, run_id: str, summary: Summary) -> dict[str, Any]:
+    """Record a run's summary and the time it finished."""
+    found = database.run(db, run_id)
+    if found is None:
+        raise HTTPException(404, f"No run {run_id}")
+    if found["finished_at"] is not None:
+        raise HTTPException(409, f"Run {run_id} is already finished")
+    database.finish_run(db, run_id, summary.summary)
+    return run_or_404(db, run_id)
