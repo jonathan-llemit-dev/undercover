@@ -14,7 +14,8 @@ function page(route: string) {
 }
 
 function current(route: string, path: string): "page" | undefined {
-  return route === path ? "page" : undefined;
+  const inQueue = path === "/" && route.startsWith("/claims/");
+  return route === path || inQueue ? "page" : undefined;
 }
 
 export function App() {

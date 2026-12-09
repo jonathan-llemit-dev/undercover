@@ -120,6 +120,16 @@ it("opens a claim from its hash", async () => {
   ).toBeDefined();
 });
 
+it("keeps the queue tab current on a claim", async () => {
+  stubBackend();
+  window.location.hash = "#/claims/CLM-1001";
+  render(<App />);
+  await screen.findByRole("heading", { name: /CLM-1001/ });
+  expect(
+    screen.getByRole("link", { name: "Queue" }).getAttribute("aria-current"),
+  ).toBe("page");
+});
+
 it("follows a change of hash", async () => {
   stubBackend();
   render(<App />);
